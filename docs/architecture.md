@@ -37,7 +37,7 @@ flowchart LR
 
 | Folder | Holds | Example |
 |---|---|---|
-| `apps/` | Static web apps, published as they are | spillelista |
+| `apps/` | Static web apps, published as they are | spillelista, pytagoras |
 | `tools/` | Go command-line tools; their page has downloads | skill-audit |
 | `labs/` | Environments to run things in: containers, clusters, or a game project for Claude | acme-env, talos-cluster, roblox-gdd |
 | `infra/` | The repository's own plumbing; not in the drawer | drawer |

@@ -35,6 +35,13 @@
       "kind": "lab",
       "blurb": "A Roblox game template for Claude Desktop: Rojo, an Obsidian design vault with PageTree, the Studio and Obsidian MCP servers, four skills and four prompts.",
       "href": "labs/roblox-gdd/"
+    },
+    {
+      "name": "pytagoras",
+      "path": "apps/pytagoras",
+      "kind": "app",
+      "blurb": "An interactive quiz on Pythagoras' theorem for 9th grade, in Norwegian: three levels of five questions, five kinds of question, SVG drawings.",
+      "href": "apps/pytagoras/plug/"
     }
   ]
 }
