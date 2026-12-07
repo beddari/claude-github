@@ -203,7 +203,8 @@
       }
     }
 
-    fetch(new URL('wires.json', document.baseURI))
+    // Revalidated on every load: docs/troubleshooting.md.
+    fetch(new URL('wires.json', document.baseURI), { cache: 'no-cache' })
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(render)
       .catch(() => {

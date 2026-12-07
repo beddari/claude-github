@@ -27,6 +27,12 @@ case, punctuation dropped, spaces to dashes.
 **The pages workflow fails at deploy.** GitHub Pages is off for the
 repository. Turn it on once: Settings, Pages, Source: GitHub Actions.
 
+**A new wire is missing from the landing page right after a deploy.** GitHub
+Pages serves `wires.json` with `cache-control: max-age=600`, so a browser may
+keep an old copy for 10 minutes. The landing page fetches it with
+`cache: 'no-cache'`, which asks the server each time; a page opened before
+that change needs one reload.
+
 **Spillelista says the redirect URI is invalid.** The Spotify app accepts
 only the redirect URIs listed in its dashboard. Add the page's address, such
 as `https://beddari.github.io/claude-github/apps/spillelista/`, and
