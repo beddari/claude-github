@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+#
+# Counts the levels, questions and question types in index.html.
+#
+
+page="${0%/*}/../index.html"
+
+#
+# Prints an error message and exits.
+#
+function fail()
+{
+	echo "!!! $1" >&2
+	exit 1
+}
+
+#
+# Prints how many lines of the page match a pattern.
+#
+function count()
+{
+	local pattern="$1"
+
+	grep -cE "$pattern" "$page"
+}
+
+levels="$(count '^    name: "Nivå [0-9]"')"
+questions="$(count '^        type: "')"
+types="$(grep -oE '^        type: "[a-z]+"' "$page" | sort -u | wc -l)"
+
+(( levels == 3 ))    || fail "index.html: $levels levels, not 3!"
+(( questions == 15 )) || fail "index.html: $questions questions, not 15!"
+(( types == 5 ))     || fail "index.html: $types question types, not 5!"
+echo "index.html OK ($levels levels, $questions questions, $types types)"

@@ -95,3 +95,6 @@ includes:
   roblox-gdd:
     taskfile: labs/roblox-gdd/Taskfile.yml
     dir: labs/roblox-gdd
+  pytagoras:
+    taskfile: apps/pytagoras/Taskfile.yml
+    dir: apps/pytagoras

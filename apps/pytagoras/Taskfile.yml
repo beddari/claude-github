@@ -1,0 +1,16 @@
+version: '3'
+
+# Paths are relative to this folder; vars are task-local.
+tasks:
+  serve:
+    desc: Serve the quiz at http://127.0.0.1:PORT/, 8000 by default
+    vars:
+      PORT: '{{.PORT | default "8000"}}'
+    cmds:
+      - go run ../../infra/drawer serve -port {{.PORT}} .
+
+  ci:
+    desc: Check that the quiz has 3 levels of 5 questions and uses all 5 question types
+    silent: true
+    cmds:
+      - bin/ci
