@@ -13,7 +13,7 @@ landing page with one wire per experiment, published on GitHub Pages.
 | [acme-env](labs/acme-env) | lab | Split DNS and an internal ACME CA in podman: CoreDNS, etcd, step-ca and BIND for wildcards |
 | [talos-cluster](labs/talos-cluster) | lab | Talos Kubernetes in Docker that gets DNS records, certificates, a wildcard and its own CA from acme-env |
 | [roblox-gdd](labs/roblox-gdd) | lab | A Roblox game template for Claude Desktop: Rojo, an Obsidian design vault, the Studio and Obsidian MCP servers, skills and prompts |
-| [pytagoras](apps/pytagoras) | app | A quiz on Pythagoras' theorem for 9th grade, in Norwegian: three levels, five sets of five questions |
+| [pytagoras](apps/pytagoras) | app | A quiz on Pythagoras' theorem for 9th grade, in Norwegian: three levels of three sets, 45 questions |
 
 On GitHub Pages, from every push to `main`:
 

@@ -14,9 +14,8 @@
     <h1>pytagoras</h1>
     <p class="lede">
       An interactive quiz on Pythagoras' theorem for 9th grade (9. trinn) in
-      the Norwegian school. Three levels and five sets of five questions:
-      three sets on the easy level, one on each of the others. Five kinds of
-      question, and an SVG drawing with most of them. One HTML page with no
+      the Norwegian school. Three levels with three sets of five
+      questions each, 45 questions in all. Five kinds of question, and an SVG drawing with most of them. One HTML page with no
       server and no build step.
     </p>
     <p><a href="../">Open the quiz →</a></p>
@@ -37,7 +36,11 @@
           <tr><td>1, Lett</td><td>2, Begreper og regning</td><td>Which triangle has a right angle; the hypotenuse from the square on it, 49 cm²; true or false: the hypotenuse is the longest side; legs 8 and 15; which sides are legs</td></tr>
           <tr><td>1, Lett</td><td>3, I hverdagen</td><td>The diagonal of a window; a bike trip, north then east; is a wall corner square; which calculation gives a TV's diagonal; the length of a slide</td></tr>
           <tr><td>2, Middels</td><td>1, Kateter og praksis</td><td>A leg from the hypotenuse (13, 5); which side lengths make a right triangle; a ladder against a wall; the diagonal of a rectangle; the distance between two points</td></tr>
+          <tr><td>2, Middels</td><td>2, Sjekk og mål</td><td>A leg from the hypotenuse (41, 9); true or false: 10, 24 and 26 make a right triangle; a wire on a flagpole; the perimeter from two legs; the hypotenuse in a figure not to scale</td></tr>
+          <tr><td>2, Middels</td><td>3, Figurer og koordinater</td><td>The distance between two points, to one decimal; which give the diagonal of a square; the perimeter of a rhombus from its diagonals; the area of a rectangle from its height and diagonal; true or false: legs 5 and 5 give 10</td></tr>
           <tr><td>3, Vanskelig</td><td>1, Flere steg</td><td>About grade 5: the height of an equilateral triangle; the space diagonal of a box; the area of an isosceles triangle; the area of a square from its diagonal; a triangle with legs x and 2x</td></tr>
+          <tr><td>3, Vanskelig</td><td>2, Algebra og former</td><td>An equation with legs 6 and x and hypotenuse x + 2; the height of an equilateral triangle as an expression in s; the area of a trapezoid; true or false: 1, √3 and 2 make a right triangle; the height of a cone</td></tr>
+          <tr><td>3, Vanskelig</td><td>3, Rom og modeller</td><td>The slant height of a pyramid; how far a sliding ladder drops; whether a pole fits flat on a floor; the circle around a square; the diagonals of a cube</td></tr>
         </tbody>
       </table>
     </div>
@@ -62,7 +65,7 @@
 <pre>git clone https://github.com/beddari/claude-github &amp;&amp; cd claude-github
 task pytagoras:serve      <span class="d"># http://127.0.0.1:8000/</span>
 task pytagoras:ci
-<span class="d">index.html OK (3 levels, 5 sets, 25 questions, 5 types)</span></pre>
+<span class="d">index.html OK (3 levels, 9 sets, 45 questions, 5 types)</span></pre>
     <p>
       The page also works opened straight from disk, from
       <code>apps/pytagoras/index.html</code>.

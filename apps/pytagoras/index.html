@@ -217,8 +217,8 @@ function rightMark(p, q, r, s) {
 }
 
 // Right angle at P. sides: { pq, pr, qr } labels; qr is the hypotenuse,
-// drawn as a leg when pick or same is set.
-function triangle({ P, Q, R, pq = "", pr = "", qr = "", pick = false, same = false, extra = "", w = 360, h = 240 }) {
+// drawn as a leg when pick or same is set. mark: false hides the right angle.
+function triangle({ P, Q, R, pq = "", pr = "", qr = "", pick = false, same = false, mark = true, extra = "", w = 360, h = 240 }) {
   const cen = [(P[0] + Q[0] + R[0]) / 3, (P[1] + Q[1] + R[1]) / 3];
   const side = (id, a, b, cls, text) => {
     const [lx, ly, anchor] = labelAt(a, b, cen, 20);
@@ -227,8 +227,8 @@ function triangle({ P, Q, R, pq = "", pr = "", qr = "", pick = false, same = fal
     if (!pick) return line + label;
     return `<g class="pick" data-side="${id}">${line}<line class="hit" tabindex="0" role="button" aria-label="Side ${text}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" />${label}</g>`;
   };
-  return `<svg xmlns="${NS}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Rettvinklet trekant">
-    ${rightMark(P, Q, R, 18)}
+  return `<svg xmlns="${NS}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${mark ? "Rettvinklet trekant" : "Trekant"}">
+    ${mark ? rightMark(P, Q, R, 18) : ""}
     ${side("pq", P, Q, "leg", pq)}
     ${side("pr", P, R, "leg", pr)}
     ${side("qr", Q, R, pick || same ? "leg" : "hyp", qr)}
@@ -254,7 +254,7 @@ function ladder() {
   </svg>`;
 }
 
-function grid() {
+function grid(a = [1, 2], b = [7, 10]) {
   const s = 28, ox = 30, oy = 300;
   const X = x => ox + x * s, Y = y => oy - y * s;
   let g = "";
@@ -266,8 +266,9 @@ function grid() {
       g += `<text class="small" x="${X(0) - 8}" y="${Y(i) + 5}" text-anchor="end">${i}</text>`;
     }
   }
-  const A = [X(1), Y(2)], B = [X(7), Y(10)], C = [X(7), Y(2)];
-  return `<svg xmlns="${NS}" viewBox="0 0 330 330" role="img" aria-label="Punktene A(1, 2) og B(7, 10) i et koordinatsystem">
+  const A = [X(a[0]), Y(a[1])], B = [X(b[0]), Y(b[1])], C = [X(b[0]), Y(a[1])];
+  const pa = `A(${a.join(", ")})`, pb = `B(${b.join(", ")})`;
+  return `<svg xmlns="${NS}" viewBox="0 0 330 330" role="img" aria-label="Punktene ${pa} og ${pb} i et koordinatsystem">
     ${g}
     <line class="axis" x1="${X(0)}" y1="${Y(0)}" x2="${X(10)}" y2="${Y(0)}" />
     <line class="axis" x1="${X(0)}" y1="${Y(0)}" x2="${X(0)}" y2="${Y(10)}" />
@@ -276,32 +277,37 @@ function grid() {
     <line class="side hyp" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" />
     <circle cx="${A[0]}" cy="${A[1]}" r="6" fill="var(--leg)" />
     <circle cx="${B[0]}" cy="${B[1]}" r="6" fill="var(--leg)" />
-    <text x="${A[0] + 6}" y="${A[1] + 24}">A(1, 2)</text>
-    <text x="${B[0] - 12}" y="${B[1] + 6}" text-anchor="end">B(7, 10)</text>
+    <text x="${A[0] + 6}" y="${A[1] + 24}">${pa}</text>
+    <text x="${B[0] - 12}" y="${B[1] + 6}" text-anchor="end">${pb}</text>
   </svg>`;
 }
 
-function rectangle() {
-  return `<svg xmlns="${NS}" viewBox="0 0 360 230" role="img" aria-label="Rektangel 12 cm ganger 9 cm med diagonal">
+// A label that is "?" or one letter is the unknown.
+function lbl(text, known) {
+  return /^[?a-z]$/.test(text) ? "lbl-unk" : known;
+}
+
+function rectangle(bottom = "12 cm", right = "9 cm", diag = "d") {
+  return `<svg xmlns="${NS}" viewBox="0 0 360 230" role="img" aria-label="Rektangel med bredde ${bottom}, høyde ${right} og diagonal ${diag}">
     <rect x="60" y="30" width="240" height="160" fill="none" class="side leg" />
     <line class="side hyp" x1="60" y1="190" x2="300" y2="30" />
     ${rightMark([300, 190], [60, 190], [300, 30], 16)}
-    <text x="180" y="218" text-anchor="middle" class="lbl-leg">12 cm</text>
-    <text x="312" y="116" class="lbl-leg">9 cm</text>
-    <text x="165" y="100" text-anchor="middle" class="lbl-unk">d</text>
+    <text x="180" y="218" text-anchor="middle" class="${lbl(bottom, "lbl-leg")}">${bottom}</text>
+    <text x="312" y="116" class="${lbl(right, "lbl-leg")}">${right}</text>
+    <text x="165" y="100" text-anchor="middle" class="${lbl(diag, "lbl-hyp")}">${diag}</text>
   </svg>`;
 }
 
-function equilateral() {
+function equilateral(side = "10 cm", half = "5 cm") {
   const A = [60, 210], B = [300, 210], C = [180, 210 - 240 * Math.sqrt(3) / 2];
-  return `<svg xmlns="${NS}" viewBox="0 0 360 240" role="img" aria-label="Likesidet trekant med side 10 cm og høyden h">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 240" role="img" aria-label="Likesidet trekant med side ${side} og høyden h">
     <polygon points="${A} ${B} ${C}" class="side leg" />
     <line class="help" x1="180" y1="${C[1]}" x2="180" y2="210" />
     ${rightMark([180, 210], [300, 210], [180, C[1]], 14)}
-    <text x="96" y="120" text-anchor="end" class="lbl-leg">10 cm</text>
-    <text x="264" y="120" class="lbl-leg">10 cm</text>
-    <text x="120" y="234" text-anchor="middle" class="small">5 cm</text>
-    <text x="240" y="234" text-anchor="middle" class="small">5 cm</text>
+    <text x="96" y="120" text-anchor="end" class="lbl-leg">${side}</text>
+    <text x="264" y="120" class="lbl-leg">${side}</text>
+    <text x="120" y="234" text-anchor="middle" class="small">${half}</text>
+    <text x="240" y="234" text-anchor="middle" class="small">${half}</text>
     <text x="190" y="150" class="lbl-unk">h</text>
   </svg>`;
 }
@@ -465,6 +471,151 @@ function slide() {
   </svg>`;
 }
 
+function flagpole() {
+  return `<svg xmlns="${NS}" viewBox="0 0 360 240" role="img" aria-label="Flaggstang 6 m høy med en wire fra toppen til bakken 2,5 m fra foten">
+    <rect class="ground" x="20" y="210" width="320" height="14" />
+    <polygon points="110,30 160,44 110,58" fill="var(--bad)" fill-opacity=".75" />
+    <line class="side leg" x1="110" y1="210" x2="110" y2="30" />
+    <line class="side hyp" x1="110" y1="30" x2="185" y2="210" />
+    ${rightMark([110, 210], [185, 210], [110, 30], 14)}
+    <line class="help" x1="110" y1="210" x2="185" y2="210" />
+    <text x="96" y="126" text-anchor="end" class="lbl-leg">6 m</text>
+    <text x="148" y="234" text-anchor="middle" class="lbl-leg">2,5 m</text>
+    <text x="160" y="124" class="lbl-unk">wire ?</text>
+  </svg>`;
+}
+
+function squareSide() {
+  return `<svg xmlns="${NS}" viewBox="0 0 360 230" role="img" aria-label="Kvadrat med side 4 cm og diagonal d">
+    <rect x="105" y="30" width="160" height="160" fill="none" class="side leg" />
+    <line class="side hyp" x1="105" y1="190" x2="265" y2="30" />
+    ${rightMark([265, 190], [105, 190], [265, 30], 14)}
+    <text x="185" y="216" text-anchor="middle" class="lbl-leg">4 cm</text>
+    <text x="276" y="116" class="lbl-leg">4 cm</text>
+    <text x="172" y="100" text-anchor="end" class="lbl-unk">d</text>
+  </svg>`;
+}
+
+function rhombus() {
+  return `<svg xmlns="${NS}" viewBox="0 0 360 240" role="img" aria-label="Rombe med diagonaler 32 cm og 24 cm">
+    <polygon points="60,120 180,30 300,120 180,210" class="side leg" />
+    <line class="help" x1="60" y1="120" x2="300" y2="120" />
+    <line class="help" x1="180" y1="30" x2="180" y2="210" />
+    ${rightMark([180, 120], [300, 120], [180, 30], 12)}
+    <text x="120" y="112" text-anchor="middle" class="small">32 cm</text>
+    <text x="188" y="72" class="small">24 cm</text>
+    <text x="252" y="66" class="lbl-unk">?</text>
+  </svg>`;
+}
+
+function trapezoid() {
+  return `<svg xmlns="${NS}" viewBox="0 0 360 225" role="img" aria-label="Likebeint trapes med parallelle sider 5 cm og 23 cm og bein på 15 cm">
+    <polygon points="65,170 295,170 205,50 155,50" class="side leg" />
+    <line class="help" x1="155" y1="50" x2="155" y2="170" />
+    ${rightMark([155, 170], [295, 170], [155, 50], 12)}
+    <text x="180" y="40" text-anchor="middle" class="lbl-leg">5 cm</text>
+    <text x="180" y="196" text-anchor="middle" class="lbl-leg">23 cm</text>
+    <text x="98" y="104" text-anchor="end" class="lbl-leg">15 cm</text>
+    <text x="262" y="104" class="lbl-leg">15 cm</text>
+    <text x="164" y="118" class="lbl-unk">h</text>
+  </svg>`;
+}
+
+function cone() {
+  return `<svg xmlns="${NS}" viewBox="0 0 360 230" role="img" aria-label="Kjegle med radius 7 cm og sidelinje 25 cm">
+    <path d="M131,193 A49,13 0 0 1 229,193" class="help" />
+    <path d="M131,193 A49,13 0 0 0 229,193" class="side leg" />
+    <line class="side leg" x1="180" y1="25" x2="131" y2="193" />
+    <line class="side hyp" x1="180" y1="25" x2="229" y2="193" />
+    <line class="help" x1="180" y1="25" x2="180" y2="193" />
+    <line class="side leg" x1="180" y1="193" x2="229" y2="193" />
+    ${rightMark([180, 193], [229, 193], [180, 25], 10)}
+    <text x="222" y="104" class="lbl-hyp">25 cm</text>
+    <text x="204" y="222" text-anchor="middle" class="lbl-leg">7 cm</text>
+    <text x="168" y="120" text-anchor="end" class="lbl-unk">h</text>
+  </svg>`;
+}
+
+function pyramid() {
+  const L = (p, q, cls) => `<line class="${cls}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" />`;
+  const fl = [50, 205], fr = [270, 205], br = [320, 160], bl = [100, 160];
+  const top = [185, 30], c = [185, 182.5], m = [160, 205];
+  return `<svg xmlns="${NS}" viewBox="0 0 360 234" role="img" aria-label="Pyramide med kvadratisk grunnflate med side 16 m og høyde 15 m">
+    ${L(fl, bl, "help")}${L(bl, br, "help")}${L(top, bl, "help")}
+    ${L(top, c, "help")}${L(c, m, "help")}
+    ${L(fl, fr, "side leg")}${L(fr, br, "side leg")}
+    ${L(top, fl, "side leg")}${L(top, fr, "side leg")}${L(top, br, "side leg")}
+    ${L(top, m, "side hyp")}
+    ${rightMark(c, top, m, 10)}
+    <text x="160" y="228" text-anchor="middle" class="lbl-leg">16 m</text>
+    <text x="192" y="140" class="lbl-leg">15 m</text>
+    <text x="152" y="172" text-anchor="end" class="lbl-unk">s</text>
+  </svg>`;
+}
+
+function ladderSlip() {
+  return `<svg xmlns="${NS}" viewBox="0 0 360 250" role="img" aria-label="Stige på 6,5 m med foten 2,5 m fra veggen, som glir 1 m lenger ut">
+    <rect class="ground" x="20" y="215" width="320" height="14" />
+    <rect class="ground" x="62" y="15" width="18" height="200" />
+    <line class="side hyp" x1="80" y1="35" x2="155" y2="215" />
+    <line class="help" x1="80" y1="51" x2="185" y2="215" style="stroke:var(--unknown)" />
+    <circle cx="80" cy="35" r="4" fill="var(--hyp)" />
+    <circle cx="80" cy="51" r="4" fill="var(--unknown)" />
+    <text x="56" y="49" text-anchor="end" class="lbl-unk">?</text>
+    <text x="122" y="112" class="lbl-hyp">6,5 m</text>
+    <text x="118" y="242" text-anchor="middle" class="lbl-leg">2,5 m</text>
+    <text x="172" y="242" text-anchor="middle" class="lbl-unk">+1 m</text>
+  </svg>`;
+}
+
+function roomFloor() {
+  return `<svg xmlns="${NS}" viewBox="0 0 360 262" role="img" aria-label="Gulv på 2 m ganger 1,6 m sett ovenfra, og en stang på 2,6 m">
+    <rect x="70" y="20" width="220" height="176" fill="var(--grid)" fill-opacity=".5" class="side leg" />
+    <line class="help" x1="70" y1="196" x2="290" y2="20" />
+    <text x="180" y="214" text-anchor="middle" class="lbl-leg">2 m</text>
+    <text x="298" y="112" class="lbl-leg">1,6 m</text>
+    <text x="170" y="96" text-anchor="end" class="lbl-unk">d</text>
+    <line class="side hyp" x1="37" y1="232" x2="323" y2="232" />
+    <text x="180" y="254" text-anchor="middle" class="lbl-hyp">stang 2,6 m</text>
+  </svg>`;
+}
+
+function circleSquare() {
+  const r = 100, cx = 180, cy = 125, h = r / Math.SQRT2;
+  const a = [cx - h, cy + h], b = [cx + h, cy + h], c = [cx + h, cy - h], d = [cx - h, cy - h];
+  return `<svg xmlns="${NS}" viewBox="0 0 360 245" role="img" aria-label="Kvadrat med side 8 cm inni en sirkel med radius r">
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" class="thin" />
+    <polygon points="${a} ${b} ${c} ${d}" class="side leg" />
+    <line class="help" x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" />
+    <line class="side hyp" x1="${cx}" y1="${cy}" x2="${c[0]}" y2="${c[1]}" style="stroke:var(--unknown)" />
+    <circle cx="${cx}" cy="${cy}" r="4" fill="var(--text)" />
+    <text x="${cx}" y="${a[1] - 10}" text-anchor="middle" class="lbl-leg">8 cm</text>
+    <text x="${b[0] - 8}" y="${cy + 30}" text-anchor="end" class="lbl-leg">8 cm</text>
+    <text x="198" y="82" text-anchor="end" class="lbl-unk">r</text>
+  </svg>`;
+}
+
+function cube() {
+  const dx = 80, dy = -40;
+  const f = { a: [80, 220], b: [210, 220], c: [210, 90], d: [80, 90] };
+  const k = p => [p[0] + dx, p[1] + dy];
+  const g = { a: k(f.a), b: k(f.b), c: k(f.c), d: k(f.d) };
+  const L = (p, q, cls, style = "") => `<line class="${cls}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" ${style} />`;
+  return `<svg xmlns="${NS}" viewBox="0 0 340 250" role="img" aria-label="Kube med side 1, diagonalen f i bunnflaten og romdiagonalen r">
+    ${L(f.a, g.a, "help")}${L(g.a, g.b, "help")}${L(g.a, g.d, "help")}
+    ${L(f.a, f.b, "side leg")}${L(f.b, f.c, "side leg")}${L(f.c, f.d, "side leg")}${L(f.d, f.a, "side leg")}
+    ${L(f.b, g.b, "side leg")}${L(f.c, g.c, "side leg")}${L(f.d, g.d, "side leg")}
+    ${L(g.b, g.c, "side leg")}${L(g.c, g.d, "side leg")}
+    ${L(f.a, g.b, "side leg", 'style="stroke-dasharray:8 6"')}
+    ${L(f.a, g.c, "side hyp")}
+    <text x="145" y="244" text-anchor="middle" class="lbl-leg">1</text>
+    <text x="64" y="160" text-anchor="end" class="lbl-leg">1</text>
+    <text x="304" y="120" class="lbl-leg">1</text>
+    <text x="148" y="201" class="lbl-leg">f</text>
+    <text x="236" y="80" text-anchor="end" class="lbl-hyp">r</text>
+  </svg>`;
+}
+
 // ---------- Spørsmålene ----------
 // type: pick (klikk i figuren), mc (flervalg), multi (flere riktige),
 // tf (sant eller usant), num (skriv et tall).
@@ -472,7 +623,7 @@ function slide() {
 const LEVELS = [
   {
     name: "Nivå 1", tag: "Lett", color: "var(--l1)",
-    intro: "Kjenn igjen katetene og hypotenusen, og finn hypotenusen når du vet begge katetene. Tre sett å velge mellom.",
+    intro: "Kjenn igjen katetene og hypotenusen, og finn hypotenusen når du vet begge katetene.",
     sets: [
       {
         name: "Grunnlaget",
@@ -675,6 +826,102 @@ const LEVELS = [
             explain: "Bortover: <span class=\"calc\">7 − 1 = 6</span>. Oppover: <span class=\"calc\">10 − 2 = 8</span>. <span class=\"calc\">AB² = 6² + 8² = 100</span>, så <span class=\"calc\">AB = 10</span>."
           }
         ]
+      },
+      {
+        name: "Sjekk og mål",
+        about: "Sjekk rette vinkler, regn med desimaler og omkrets, og stol på tallene.",
+        questions: [
+          {
+            type: "num",
+            text: "Hypotenusen er 41 cm og den ene kateten er 9 cm. Hvor lang er den andre kateten?",
+            svg: () => triangle({ P: [70, 200], Q: [300, 200], R: [70, 148], pq: "?", pr: "9 cm", qr: "41 cm" }),
+            answer: 40, tol: 0.001, unit: "cm",
+            hint: "Du leter etter en katet, så du trekker fra: b² = 41² − 9².",
+            explain: "<span class=\"calc\">b² = 41² − 9² = 1681 − 81 = 1600</span>, så <span class=\"calc\">b = √1600 = 40</span> cm."
+          },
+          {
+            type: "tf",
+            text: "En trekant har sidene 10 cm, 24 cm og 26 cm. Påstand: Trekanten er rettvinklet.",
+            svg: () => triangle({ P: [70, 200], Q: [310, 200], R: [70, 100], pq: "24 cm", pr: "10 cm", qr: "26 cm", same: true, mark: false }),
+            answer: true,
+            hint: "Sjekk om kvadratet av den lengste siden er lik summen av kvadratene av de to andre.",
+            explain: "Sant. <span class=\"calc\">10² + 24² = 100 + 576 = 676</span>, og <span class=\"calc\">26² = 676</span>. Da er trekanten rettvinklet, med den rette vinkelen rett overfor siden på 26 cm."
+          },
+          {
+            type: "num",
+            text: "En flaggstang er 6 m høy. En wire går fra toppen av stanga til et feste i bakken 2,5 m fra foten. Hvor lang er wiren?",
+            svg: flagpole,
+            answer: 6.5, tol: 0.001, unit: "m",
+            hint: "Wiren er hypotenusen. Regn ut 6² + 2,5².",
+            explain: "<span class=\"calc\">6² + 2,5² = 36 + 6,25 = 42,25</span>, så wiren er <span class=\"calc\">√42,25 = 6,5</span> m."
+          },
+          {
+            type: "mc",
+            text: "Katetene i en rettvinklet trekant er 15 cm og 20 cm. Hva er omkretsen av trekanten?",
+            svg: () => triangle({ P: [70, 200], Q: [310, 200], R: [70, 20], pq: "20 cm", pr: "15 cm", qr: "?" }),
+            options: ["35 cm", "60 cm", "25 cm", "150 cm"],
+            answer: 1,
+            hint: "Omkretsen er alle tre sidene lagt sammen. Finn hypotenusen først.",
+            explain: "<span class=\"calc\">c² = 15² + 20² = 225 + 400 = 625</span>, så <span class=\"calc\">c = 25</span> cm. Omkretsen er <span class=\"calc\">15 + 20 + 25 = 60</span> cm. 25 cm er bare hypotenusen."
+          },
+          {
+            type: "pick",
+            text: "Trekanten har sidene 20 cm, 21 cm og 29 cm, og den er rettvinklet. Figuren er ikke tegnet i målestokk. Klikk på hypotenusen.",
+            svg: () => triangle({ P: [60, 190], Q: [310, 170], R: [150, 40], pq: "21 cm", pr: "29 cm", qr: "20 cm", pick: true, mark: false }),
+            answer: "pr",
+            hint: "Figuren er ikke i målestokk, så stol på tallene. Hypotenusen er den lengste siden.",
+            explain: "<span class=\"calc\">20² + 21² = 400 + 441 = 841 = 29²</span>. Siden på 29 cm er hypotenusen, og den rette vinkelen ligger rett overfor den. På tegningen ser en annen side lengst ut, men figuren er ikke i målestokk."
+          }
+        ]
+      },
+      {
+        name: "Figurer og koordinater",
+        about: "Avstand i et koordinatsystem, kvadrat, rombe og rektangel.",
+        questions: [
+          {
+            type: "num",
+            text: "Hva er avstanden mellom punktene A(2, 1) og B(7, 4)? Svar med én desimal.",
+            svg: () => grid([2, 1], [7, 4]),
+            answer: Math.sqrt(34), tol: 0.06, unit: "",
+            hint: "Bortover er det 7 − 2. Oppover er det 4 − 1. Det er katetene.",
+            explain: "Bortover: <span class=\"calc\">5</span>. Oppover: <span class=\"calc\">3</span>. <span class=\"calc\">AB² = 5² + 3² = 25 + 9 = 34</span>, så <span class=\"calc\">AB = √34 ≈ 5,8</span>."
+          },
+          {
+            type: "multi",
+            text: "Et kvadrat har side 4 cm. Hvilke av disse er lengden av diagonalen d? Velg alle som passer.",
+            svg: squareSide,
+            options: ["√(4² + 4²) cm", "√32 cm", "8 cm", "omtrent 5,7 cm"],
+            answer: [0, 1, 3],
+            hint: "Diagonalen deler kvadratet i to rettvinklede trekanter med kateter på 4 cm.",
+            explain: "<span class=\"calc\">d² = 4² + 4² = 32</span>, så <span class=\"calc\">d = √32 ≈ 5,66</span> cm, altså omtrent 5,7 cm. 8 cm er to sider lagt sammen, ikke diagonalen."
+          },
+          {
+            type: "num",
+            text: "Diagonalene i en rombe er 32 cm og 24 cm. De står vinkelrett på hverandre og deler hverandre på midten. Hva er omkretsen av romben?",
+            svg: rhombus,
+            answer: 80, tol: 0.001, unit: "cm",
+            hint: "Halve diagonalene, 16 cm og 12 cm, er katetene. Hypotenusen er en side i romben.",
+            explain: "<span class=\"calc\">s² = 8² + 6² = 64 + 36 = 100</span>, så siden er <span class=\"calc\">s = 10</span> cm. Romben har fire like sider: <span class=\"calc\">4 · 10 = 40</span> cm."
+          },
+          {
+            type: "mc",
+            text: "Et rektangel er 12 cm høyt og har en diagonal på 37 cm. Hva er arealet?",
+            svg: () => rectangle("?", "12 cm", "37 cm"),
+            options: ["420 cm²", "444 cm²", "210 cm²", "840 cm²"],
+            answer: 0,
+            hint: "Finn bredden først med Pytagoras. Areal = bredde · høyde.",
+            explain: "<span class=\"calc\">b² = 37² − 12² = 1369 − 144 = 1225</span>, så <span class=\"calc\">b = 35</span> cm. Arealet er <span class=\"calc\">35 · 12 = 420</span> cm². 444 cm² får du hvis du ganger med diagonalen."
+          },
+          {
+            type: "tf",
+            text: "Påstand: I en rettvinklet trekant med to kateter på 5 cm er hypotenusen 10 cm.",
+            svg: () => triangle({ P: [90, 200], Q: [250, 200], R: [90, 40], pq: "5 cm", pr: "5 cm", qr: "?" }),
+            answer: false,
+            hint: "Regn ut 5² + 5² og ta kvadratroten. Er det det samme som 5 + 5?",
+            explain: "Usant. <span class=\"calc\">c² = 5² + 5² = 50</span>, så <span class=\"calc\">c = √50 ≈ 7,1</span> cm. Hypotenusen er alltid kortere enn de to katetene lagt sammen."
+          }
+        ]
+
       }
     ]
   },
@@ -728,6 +975,102 @@ const LEVELS = [
             explain: "<span class=\"calc\">x² + 4x² = 100</span> gir <span class=\"calc\">5x² = 100</span>, så <span class=\"calc\">x² = 20</span>. Arealet er <span class=\"calc\">x · 2x / 2 = x² = 20</span> cm²."
           }
         ]
+      },
+      {
+        name: "Algebra og former",
+        about: "Ligninger, uttrykk med bokstaver, trapes, kvadratrøtter og kjegle.",
+        questions: [
+          {
+            type: "num",
+            text: "Katetene i en rettvinklet trekant er 6 cm og x cm. Hypotenusen er x + 2 cm. Finn x.",
+            svg: () => triangle({ P: [60, 200], Q: [300, 200], R: [60, 20], pq: "x", pr: "6 cm", qr: "x + 2" }),
+            answer: 8, tol: 0.001, unit: "cm",
+            hint: "Sett opp 6² + x² = (x + 2)². Gang ut parentesen: (x + 2)² = x² + 4x + 4. Da forsvinner x².",
+            explain: "<span class=\"calc\">36 + x² = x² + 4x + 4</span>. Trekk fra x² på begge sider: <span class=\"calc\">36 = 4x + 4</span>, så <span class=\"calc\">4x = 32</span> og <span class=\"calc\">x = 8</span>. Sjekk: <span class=\"calc\">6² + 8² = 100 = 10²</span>."
+          },
+          {
+            type: "mc",
+            text: "En likesidet trekant har side s. Hvilket uttrykk gir høyden h?",
+            svg: () => equilateral("s", "s/2"),
+            options: ["s/2", "√(s² + (s/2)²)", "√(s² − (s/2)²)", "s − s/2"],
+            answer: 2,
+            hint: "Høyden deler trekanten i to rettvinklede trekanter. Siden s er hypotenusen, og s/2 er den ene kateten.",
+            explain: "<span class=\"calc\">h² + (s/2)² = s²</span>, så <span class=\"calc\">h = √(s² − (s/2)²)</span>. Det kan forenkles til <span class=\"calc\">h = (√3 / 2) · s ≈ 0,87 · s</span>."
+          },
+          {
+            type: "num",
+            text: "Et likebeint trapes har parallelle sider på 5 cm og 23 cm. Beina er 15 cm. Hva er arealet?",
+            svg: trapezoid,
+            answer: 168, tol: 0.001, unit: "cm²",
+            hint: "Den lange siden stikker (23 − 5) / 2 = 9 cm ut på hver side. Finn høyden, og bruk arealet av et trapes: (a + b) · h / 2.",
+            explain: "<span class=\"calc\">h² = 15² − 9² = 225 − 81 = 144</span>, så <span class=\"calc\">h = 12</span> cm. Arealet er <span class=\"calc\">(5 + 23) · 12 / 2 = 168</span> cm²."
+          },
+          {
+            type: "tf",
+            text: "En trekant har sidene 1, √3 og 2. Påstand: Trekanten er rettvinklet.",
+            svg: () => triangle({ P: [70, 200], Q: [278, 200], R: [70, 80], pq: "√3", pr: "1", qr: "2", same: true, mark: false }),
+            answer: true,
+            hint: "(√3)² = 3. Sjekk om 1² + (√3)² er lik 2².",
+            explain: "Sant. <span class=\"calc\">1² + (√3)² = 1 + 3 = 4 = 2²</span>. Den rette vinkelen ligger mellom sidene 1 og √3. Trekanten er halvparten av en likesidet trekant med side 2."
+          },
+          {
+            type: "num",
+            text: "En kjegle har radius 7 cm. Sidelinja, fra toppen til kanten av grunnflaten, er 25 cm. Hvor høy er kjeglen?",
+            svg: cone,
+            answer: 24, tol: 0.001, unit: "cm",
+            hint: "Høyden, radien og sidelinja danner en rettvinklet trekant. Sidelinja er hypotenusen.",
+            explain: "<span class=\"calc\">h² = 25² − 7² = 625 − 49 = 576</span>, så <span class=\"calc\">h = √576 = 24</span> cm."
+          }
+        ]
+      },
+      {
+        name: "Rom og modeller",
+        about: "Pyramide, en stige som glir, en stang i et rom, sirkel og kube.",
+        questions: [
+          {
+            type: "num",
+            text: "En pyramide har kvadratisk grunnflate med side 16 m og høyde 15 m. Hvor lang er linja s fra toppen ned til midten av en grunnkant?",
+            svg: pyramid,
+            answer: 17, tol: 0.001, unit: "m",
+            hint: "Fra midten av grunnflaten til midten av en kant er det halve siden, 8 m. Den og høyden er katetene.",
+            explain: "<span class=\"calc\">s² = 15² + 8² = 225 + 64 = 289</span>, så <span class=\"calc\">s = √289 = 17</span> m."
+          },
+          {
+            type: "mc",
+            text: "En stige på 6,5 m står mot en vegg med foten 2,5 m fra veggen. Foten glir 1 m lenger ut. Omtrent hvor mye glir toppen ned?",
+            svg: ladderSlip,
+            options: ["ca. 1 m", "ca. 0,5 m", "ca. 0,25 m", "ca. 1,5 m"],
+            answer: 1,
+            hint: "Regn ut høyden før og etter. Forskjellen er hvor mye toppen glir.",
+            explain: "Før: <span class=\"calc\">h² = 6,5² − 2,5² = 42,25 − 6,25 = 36</span>, <span class=\"calc\">h = 6</span> m. Etter: <span class=\"calc\">h² = 6,5² − 3,5² = 42,25 − 12,25 = 30</span>, <span class=\"calc\">h ≈ 5,48</span> m. Toppen glir <span class=\"calc\">6 − 5,48 ≈ 0,5</span> m, altså ikke like mye som foten."
+          },
+          {
+            type: "tf",
+            text: "Et lite rom har et gulv på 2 m × 1,6 m. Påstand: En stang på 2,6 m får plass liggende flatt på gulvet.",
+            svg: roomFloor,
+            answer: false,
+            hint: "Den lengste linja på gulvet er diagonalen. Regn den ut og sammenlign med 2,6 m.",
+            explain: "Usant. <span class=\"calc\">d² = 2² + 1,6² = 4 + 2,56 = 6,56</span>, så <span class=\"calc\">d ≈ 2,56</span> m. Det er kortere enn 2,6 m, så stanga får ikke plass flatt."
+          },
+          {
+            type: "num",
+            text: "Et kvadrat med side 8 cm er tegnet inni en sirkel, slik at alle hjørnene ligger på sirkelen. Hva er radien r? Svar med én desimal.",
+            svg: circleSquare,
+            answer: Math.sqrt(32), tol: 0.06, unit: "cm",
+            hint: "Diagonalen i kvadratet går gjennom sentrum og er like lang som diameteren.",
+            explain: "Diagonalen: <span class=\"calc\">d² = 8² + 8² = 128</span>, <span class=\"calc\">d = √128 ≈ 11,31</span> cm. Radien er halve diagonalen: <span class=\"calc\">r ≈ 5,66 ≈ 5,7</span> cm."
+          },
+          {
+            type: "multi",
+            text: "En kube har sider på 1. f er diagonalen i bunnflaten, og r er romdiagonalen. Hvilke påstander stemmer? Velg alle som passer.",
+            svg: cube,
+            options: ["f = √2", "r = √3", "r = 2", "r = f + 1"],
+            answer: [0, 1],
+            hint: "Finn f med to kanter i bunnen som kateter. Så er f og den loddrette kanten katetene for r.",
+            explain: "<span class=\"calc\">f² = 1² + 1² = 2</span>, så <span class=\"calc\">f = √2</span>. <span class=\"calc\">r² = f² + 1² = 2 + 1 = 3</span>, så <span class=\"calc\">r = √3 ≈ 1,73</span>. Det er mindre enn 2 og mindre enn <span class=\"calc\">f + 1 ≈ 2,41</span>."
+          }
+        ]
+
       }
     ]
   }
@@ -960,7 +1303,7 @@ function grade(q, value) {
     input.classList.add(right ? "is-right" : "is-wrong");
   }
 
-  const answerText = q.type === "num" ? `Riktig svar: ${fmt(Math.round(q.answer * 10) / 10)} ${q.unit}. ` : "";
+  const answerText = q.type === "num" ? `Riktig svar: ${fmt(Math.round(q.answer * 10) / 10)}${q.unit ? " " + q.unit : ""}. ` : "";
   app.querySelector("#out").append(el(`
     <div class="feedback ${right ? "right" : "wrong"}">
       <b>${right ? "Riktig!" : "Ikke helt."}</b>

@@ -40,7 +40,7 @@
       "name": "pytagoras",
       "path": "apps/pytagoras",
       "kind": "app",
-      "blurb": "An interactive quiz on Pythagoras' theorem for 9th grade, in Norwegian: three levels, five sets of five questions, five kinds of question, SVG drawings.",
+      "blurb": "An interactive quiz on Pythagoras' theorem for 9th grade, in Norwegian: three levels of three sets, 45 questions, five kinds of question, SVG drawings.",
       "href": "apps/pytagoras/plug/"
     }
   ]
