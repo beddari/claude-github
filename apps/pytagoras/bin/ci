@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# Counts the levels, questions and question types in index.html.
+# Counts the levels, sets, questions and question types in index.html, and
+# checks that every set has 5 questions.
 #
 
 page="${0%/*}/../index.html"
@@ -15,20 +16,22 @@ function fail()
 }
 
 #
-# Prints how many lines of the page match a pattern.
+# Prints the number of questions in each set, one line per set.
 #
-function count()
+function set_sizes()
 {
-	local pattern="$1"
-
-	grep -cE "$pattern" "$page"
+	awk '/^        questions: \[$/ { if (n != "") print n; n = 0; next }
+	     /^            type: "/   { n++ }
+	     END                      { if (n != "") print n }' "$page"
 }
 
-levels="$(count '^    name: "Nivå [0-9]"')"
-questions="$(count '^        type: "')"
-types="$(grep -oE '^        type: "[a-z]+"' "$page" | sort -u | wc -l)"
+levels="$(grep -cE '^    name: "Nivå [0-9]"' "$page")"
+sets="$(set_sizes | wc -l)"
+questions="$(grep -cE '^            type: "' "$page")"
+types="$(grep -oE '^            type: "[a-z]+"' "$page" | sort -u | wc -l)"
 
-(( levels == 3 ))    || fail "index.html: $levels levels, not 3!"
-(( questions == 15 )) || fail "index.html: $questions questions, not 15!"
-(( types == 5 ))     || fail "index.html: $types question types, not 5!"
-echo "index.html OK ($levels levels, $questions questions, $types types)"
+(( levels == 3 )) || fail "index.html: $levels levels, not 3!"
+(( sets >= 3 ))   || fail "index.html: $sets sets, fewer than one a level!"
+(( types == 5 ))  || fail "index.html: $types question types, not 5!"
+set_sizes | grep -qvx 5 && fail "index.html: a set without 5 questions!"
+echo "index.html OK ($levels levels, $sets sets, $questions questions, $types types)"
