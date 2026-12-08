@@ -2,20 +2,22 @@
 
 An interactive quiz on Pythagoras' theorem for 9th grade (9. trinn) in the
 Norwegian school, in Norwegian. Three levels: easy, medium and hard, the
-last about grade 5. Five sets of five questions: three sets on the easy
-level, one on each of the others. One `index.html` with no build step. Its
+last about grade 5. Three sets of five questions on each level, 45
+questions in all. One `index.html` with no build step. Its
 page in the drawer is [plug/index.html](plug/index.html).
 
 ## What you get
 
 - Three levels: 1 Lett, 2 Middels, 3 Vanskelig.
-- Five sets of five questions. The front page shows every set by level,
+- Nine sets of five questions, three on each level. The front page shows every set by level,
   with its name, what it covers and your best score.
 - Five kinds of question: click a side in the drawing, multiple choice,
   choose all that fit, true or false, and type a number.
-- An SVG drawing with 23 of the 25 questions: triangles, a square on the
+- An SVG drawing with 43 of the 45 questions: triangles, a square on the
   hypotenuse, a ladder, a window, a bike trip on a map, a wall corner, a
-  TV screen, a slide, a rectangle, a coordinate grid, a box and a square.
+  TV screen, a slide, a flagpole, a rectangle, a rhombus, a trapezoid, a
+  coordinate grid, a box, a cone, a pyramid, a floor, a square in a circle
+  and a cube.
 - A hint for every question, and the calculation after every answer.
 - After a set, a button to the next set: the next one on the level, then
   the first set of the next level.
@@ -40,7 +42,7 @@ The page also works opened straight from disk.
 `task pytagoras:ci` prints:
 
 ```
-index.html OK (3 levels, 5 sets, 25 questions, 5 types)
+index.html OK (3 levels, 9 sets, 45 questions, 5 types)
 ```
 
 It does not run a browser. Every question in every set was answered right
@@ -70,16 +72,40 @@ once in headless Chromium, with no errors in the console.
 | 2 | 1 Kateter og praksis | Ladder 5 m, foot 1,4 m out | number | 4,8 m |
 | 2 | 1 Kateter og praksis | Diagonal of 12 × 9 | number | 15 cm |
 | 2 | 1 Kateter og praksis | Distance A(1, 2) to B(7, 10) | multiple choice | 10 |
+| 2 | 2 Sjekk og mål | Hypotenuse 41, leg 9 | number | 40 cm |
+| 2 | 2 Sjekk og mål | Sides 10, 24 and 26 make a right triangle | true or false | true |
+| 2 | 2 Sjekk og mål | Wire from the top of a 6 m flagpole to 2,5 m out | number | 6,5 m |
+| 2 | 2 Sjekk og mål | Perimeter, legs 15 and 20 | multiple choice | 60 cm |
+| 2 | 2 Sjekk og mål | Sides 20, 21 and 29, not to scale: click the hypotenuse | click | the 29 cm side |
+| 2 | 3 Figurer og koordinater | Distance A(2, 1) to B(7, 4), one decimal | number | 5,8, ± 0,06 |
+| 2 | 3 Figurer og koordinater | Which give the diagonal of a 4 cm square | choose all | √(4² + 4²), √32 and about 5,7 cm |
+| 2 | 3 Figurer og koordinater | Perimeter of a rhombus with diagonals 32 and 24 | number | 80 cm |
+| 2 | 3 Figurer og koordinater | Area of a rectangle 12 cm high with diagonal 37 | multiple choice | 420 cm² |
+| 2 | 3 Figurer og koordinater | Legs 5 and 5 give a hypotenuse of 10 | true or false | false |
 | 3 | 1 Flere steg | Height of an equilateral triangle, side 10 | number | 8,7 cm, ± 0,06 |
 | 3 | 1 Flere steg | Space diagonal of 12 × 4 × 3 | number | 13 dm |
 | 3 | 1 Flere steg | Area, sides 13, 13 and 10 | number | 60 cm² |
 | 3 | 1 Flere steg | Area of a square with diagonal 10 | multiple choice | 50 cm² |
 | 3 | 1 Flere steg | Legs x and 2x, hypotenuse 10, area | number | 20 cm² |
+| 3 | 2 Algebra og former | Legs 6 and x, hypotenuse x + 2: find x | number | 8 |
+| 3 | 2 Algebra og former | Which expression gives the height of an equilateral triangle with side s | multiple choice | √(s² − (s/2)²) |
+| 3 | 2 Algebra og former | Area of an isosceles trapezoid, sides 5 and 23, legs 15 | number | 168 cm² |
+| 3 | 2 Algebra og former | Sides 1, √3 and 2 make a right triangle | true or false | true |
+| 3 | 2 Algebra og former | Height of a cone, radius 7, slant 25 | number | 24 cm |
+| 3 | 3 Rom og modeller | Pyramid, base 16 m, height 15 m: top to the middle of a base edge | number | 17 m |
+| 3 | 3 Rom og modeller | A 6,5 m ladder's foot slides from 2,5 m to 3,5 m: how far the top drops | multiple choice | about 0,5 m |
+| 3 | 3 Rom og modeller | A 2,6 m pole lies flat on a 2 × 1,6 m floor | true or false | false |
+| 3 | 3 Rom og modeller | Radius of the circle around a square with side 8, one decimal | number | 5,7 cm, ± 0,06 |
+| 3 | 3 Rom og modeller | Cube with side 1: face diagonal f and space diagonal r | choose all | f = √2 and r = √3 |
 
-The three easy sets ask different things. Set 1 names the sides and uses
-the theorem. Set 2 is about the words and the squares: which angle is
-right, which sides are legs, and what c² means. Set 3 puts the theorem in
-everyday things. No two easy questions use the same measurements.
+The three sets on a level ask different things, and no two questions on a
+level use the same triangle.
+
+| Level | Set 1 | Set 2 | Set 3 |
+|---|---|---|---|
+| 1 Lett | Names the sides and uses the theorem | The words and the squares: which angle is right, which sides are legs, what c² means | The theorem in everyday things |
+| 2 Middels | A leg from the hypotenuse, and practical problems | Whether a triangle is right, decimals, perimeter, a figure not to scale | Coordinates, square, rhombus and rectangle |
+| 3 Vanskelig | Problems in several steps | Algebra: an equation, an expression in s, square roots, a trapezoid, a cone | Solids and models: a pyramid, a sliding ladder, a pole in a room, a circle, a cube |
 
 ## Add a set
 
