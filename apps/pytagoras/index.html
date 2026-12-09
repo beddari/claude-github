@@ -182,6 +182,7 @@ button.btn:disabled { opacity: .45; cursor: default; }
 .ex .side { stroke-width: 3; }
 .ex .side.dash { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 6 5; }
 .ex .ugrid { stroke: var(--edge); stroke-width: 1; }
+.ex .mesh { fill: var(--muted); fill-opacity: .45; }
 .ex .fill-leg { fill: var(--leg); fill-opacity: .2; stroke: none; }
 .ex .fill-copy { fill: var(--muted); fill-opacity: .14; stroke: none; }
 .ex .fill-tri { fill: var(--panel); stroke: none; }
@@ -700,6 +701,20 @@ function cText(a, b) {
   return Number.isInteger(c) ? `c = ${c}` : `c ≈ ${fmt(Math.round(c * 10) / 10)}`;
 }
 
+// A unit mesh inside the square P, Q, R, S, along its sides P→Q and P→R.
+// When the side is not a whole number, the last row is a part row.
+function tiltedGrid(P, Q, R) {
+  const c = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
+  const u = [(Q[0] - P[0]) / c, (Q[1] - P[1]) / c], v = [(R[0] - P[0]) / c, (R[1] - P[1]) / c];
+  const at = (p, w, k) => [p[0] + w[0] * k, p[1] + w[1] * k];
+  let g = "";
+  for (let k = 1; k < c - 1e-9; k++) {
+    g += seg(at(P, u, k), at(at(P, u, k), v, c), "ugrid");
+    g += seg(at(P, v, k), at(at(P, v, k), u, c), "ugrid");
+  }
+  return g;
+}
+
 // Inngang 1: the triangle and a copy turned round fill the rectangle a × b.
 function figHalf(a, b) {
   const O = [0, 0], B = [b, 0], A = [0, a], D = [b, a];
@@ -710,10 +725,11 @@ function figHalf(a, b) {
       seg(B, D, "side dash") + seg(D, A, "side dash") +
       seg(O, B, "side leg") + seg(O, A, "side leg") + seg(B, A, "side hyp") +
       rmark(O, [1, 0], [0, 1], 0.4) +
-      txt([b / 3, a / 3], half, "area") + txt([2 * b / 3, 2 * a / 3], half, "area muted") +
+      // A label needs room: below 2 units the readout under the figure has the numbers.
+      (Math.min(a, b) >= 2 ? txt([b / 3, a / 3], half, "area") + txt([2 * b / 3, 2 * a / 3], half, "area muted") : "") +
       txt([b - b / 4 + n[0] * 0.45, a / 4 + n[1] * 0.45], "c", "lbl-hyp") +
-      txt([b / 2, -0.55], `b = ${b}`, "lbl-leg") + txt([-0.35, a / 2], `a = ${a}`, "lbl-leg", "end"),
-    pts: [[-1.9, -1], [b + 0.4, a + 0.4]],
+      txt([b / 2, -0.8], `b = ${b}`, "lbl-leg") + txt([-0.45, a / 2], `a = ${a}`, "lbl-leg", "end"),
+    pts: [[-1.9, -1.2], [b + 0.4, a + 0.4]],
     origin: [0, 0]
   };
 }
@@ -725,16 +741,16 @@ function figSquares(a, b) {
   return {
     body: poly([O, B, [b, -b], [0, -b]], "sq-leg") + unitGrid(0, -b, b, 0) +
       poly([O, A, [-a, a], [-a, 0]], "sq-leg") + unitGrid(-a, 0, 0, a) +
-      poly([B, A, Ac, Bc], "sq-hyp") +
+      poly([B, A, Ac, Bc], "sq-hyp") + tiltedGrid(B, A, Bc) +
       (meno ? seg(B, [0, -b], "side dash") + seg(A, [-a, 0], "side dash") +
         seg(B, Ac, "side dash") + seg(A, Bc, "side dash") : "") +
       poly([O, B, A], "fill-tri") +
       seg(O, B, "side leg") + seg(O, A, "side leg") + seg(B, A, "side hyp") +
       rmark(O, [1, 0], [0, 1], 0.4) +
       // With a = b the labels move off the diagonals, into one triangle each.
-      txt(meno ? [0.7 * b, -0.7 * b] : [b / 2, -b / 2], `b² = ${b * b}`, "area") +
-      txt(meno ? [-0.7 * a, 0.7 * a] : [-a / 2, a / 2], `a² = ${a * a}`, "area") +
-      txt(meno ? [a + b / 4 + a / 4, b + a / 4 + b / 4] : [(a + b) / 2, (a + b) / 2], `c² = ${a * a + b * b}`, "area"),
+      (b >= 3 ? txt(meno ? [0.7 * b, -0.7 * b] : [b / 2, -b / 2], `b² = ${b * b}`, "area") : "") +
+      (a >= 3 ? txt(meno ? [-0.7 * a, 0.7 * a] : [-a / 2, a / 2], `a² = ${a * a}`, "area") : "") +
+      (a * a + b * b >= 9 ? txt(meno ? [a + b / 4 + a / 4, b + a / 4 + b / 4] : [(a + b) / 2, (a + b) / 2], `c² = ${a * a + b * b}`, "area") : ""),
     pts: [[-a - 0.4, -b - 0.4], [a + b + 0.4, a + b + 0.4]],
     origin: [0, 0]
   };
@@ -2511,8 +2527,18 @@ function results() {
 
 // ---------- Utforsk beviset ----------
 
-const MIN_SIDE = 1, MAX_SIDE = 8;
-const ex = { a: 3, b: 4, tab: 0, place: 1, vb: null, origin: [0, 0], drag: null };
+// One fixed canvas of 20 × 20 units with a point at every unit, so a size
+// on the screen is the real size. Step 2 needs a + (a + b) ≤ 20, hence 6.
+const CANVAS = 20, MIN_SIDE = 1, MAX_SIDE = 6;
+// Where each step puts the right angle of the triangle on the canvas.
+const CANVAS_AT = [[7, 7], [7, 7], [4, 4]];
+const ex = { a: 3, b: 4, tab: 0, place: 1, origin: [0, 0], drag: null };
+
+function canvasMesh() {
+  let g = "";
+  for (let x = 0; x <= CANVAS; x++) for (let y = 0; y <= CANVAS; y++) g += `<circle class="mesh" cx="${x}" cy="${-y}" r="0.07" />`;
+  return g;
+}
 const calc = s => `<span class="calc">${s}</span>`;
 
 const EX_TABS = [
@@ -2592,25 +2618,19 @@ function exHandles(o, r) {
   return h("b", [o[0] + ex.b, o[1]], ex.b) + h("a", [o[0], o[1] + ex.a], ex.a);
 }
 
-// While dragging, the view only grows, so the figure does not jump under the pointer.
-function exRender(dragging = false) {
+function exRender() {
   const svg = app.querySelector("#exfig");
   const f = exFigure();
-  let vb = fitBox(f.pts, 0.6);
-  if (dragging && ex.vb) {
-    const x0 = Math.min(vb[0], ex.vb[0]), y0 = Math.min(vb[1], ex.vb[1]);
-    const x1 = Math.max(vb[0] + vb[2], ex.vb[0] + ex.vb[2]), y1 = Math.max(vb[1] + vb[3], ex.vb[1] + ex.vb[3]);
-    vb = [x0, y0, x1 - x0, y1 - y0];
-  }
-  ex.vb = vb;
-  ex.origin = f.origin;
-  const fs = fontFor(vb);
-  svg.setAttribute("viewBox", vb.map(r3).join(" "));
+  const at = CANVAS_AT[ex.tab];
+  ex.origin = [at[0] + f.origin[0], at[1] + f.origin[1]];
+  const fs = fontFor([0, 0, CANVAS, CANVAS]);
+  svg.setAttribute("viewBox", `-0.5 ${-CANVAS - 0.5} ${CANVAS + 1} ${CANVAS + 1}`);
   svg.style.setProperty("--fs", `${r3(fs)}px`);
   svg.classList.toggle("arr2", ex.tab === 2 && ex.place === 2);
   // In the proof the handles ride on the first triangle, so they move with it.
   const handles = exHandles(ex.tab === 2 ? [0, 0] : f.origin, fs * 0.55);
-  svg.innerHTML = f.body.includes("<!--handles-->") ? f.body.replace("<!--handles-->", handles) : f.body + handles;
+  const body = f.body.includes("<!--handles-->") ? f.body.replace("<!--handles-->", handles) : f.body + handles;
+  svg.innerHTML = canvasMesh() + `<g transform="translate(${at[0]},${-at[1]})">${body}</g>`;
   exText();
 }
 
@@ -2647,7 +2667,6 @@ function exButtons() {
 
 function exTab(i) {
   ex.tab = i;
-  ex.vb = null;
   app.querySelectorAll(".tab").forEach((t, j) => t.setAttribute("aria-selected", String(j === i)));
   exButtons();
   exRender();
@@ -2695,7 +2714,7 @@ function explore(tab = ex.tab, back = null) {
     if (!ex.drag) return;
     const [x, y] = toUnits(e);
     const v = clamp(ex.drag === "b" ? x - ex.origin[0] : y - ex.origin[1]);
-    if (v !== ex[ex.drag]) { ex[ex.drag] = v; exRender(true); }
+    if (v !== ex[ex.drag]) { ex[ex.drag] = v; exRender(); }
   });
   const end = () => { if (ex.drag) { ex.drag = null; exRender(); } };
   svg.addEventListener("pointerup", end);

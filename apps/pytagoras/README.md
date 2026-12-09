@@ -35,13 +35,21 @@ build step. Its page in the drawer is [plug/index.html](plug/index.html).
 ## The proof
 
 Utforsk beviset is one right triangle shown three ways. You drag the two
-blue points to set the legs a and b, whole numbers from 1 to 8, or move a
+blue points to set the legs a and b, whole numbers from 1 to 6, or move a
 point with the arrow keys. Every figure and number follows.
+
+All three steps draw on one fixed canvas of 20 × 20 units, with a point at
+every unit, so a triangle with legs 3 and 4 is drawn smaller than one with
+legs 6 and 6, and the points snap to whole units. Step 2 sets the limit:
+the square on a and the square on the hypotenuse side by side take
+a + (a + b) units, which is 18 at 6 and 6. Below 2 or 3 units a square has
+no room for its area label; the line under the figure always has the
+numbers.
 
 | Step | What it shows | The idea |
 |---|---|---|
 | 1 Halvt rektangel | The triangle and a copy turned round fill a rectangle a × b, with a unit grid | The triangle is half a rectangle: area a · b / 2. With a = b it is half a square |
-| 2 Kvadratene på sidene | A square on each side, with a² + b² = c² worked out | The squares on the legs make the square on the hypotenuse. With a = b the diagonals cut them into halves of squares: 2 + 2 = 4, the figure from Plato's Meno |
+| 2 Kvadratene på sidene | A square on each side, each with a unit mesh along its own sides, and a² + b² = c² worked out | The squares on the legs make the square on the hypotenuse. With a = b the diagonals cut them into halves of squares: 2 + 2 = 4, the figure from Plato's Meno |
 | 3 Beviset: flytt trekantene | Four triangles in a square with side a + b; a button slides them | In place 1 the square c² is left; in place 2 the triangles make two rectangles a × b and a² + b² is left |
 
 Step 3 is where the two first ideas meet: the triangles are halves of
