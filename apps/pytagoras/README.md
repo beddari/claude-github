@@ -2,22 +2,25 @@
 
 An interactive quiz on Pythagoras' theorem for 9th grade (9. trinn) in the
 Norwegian school, in Norwegian. Three levels: easy, medium and hard, the
-last about grade 5. Three sets of five questions on each level, 45
-questions in all. One `index.html` with no build step. Its
-page in the drawer is [plug/index.html](plug/index.html).
+last about grade 5. Three sets of five questions on each level, and a
+challenge on why the theorem holds: an interactive figure you drag, and
+five questions on the proof. 50 questions in all. One `index.html` with no
+build step. Its page in the drawer is [plug/index.html](plug/index.html).
 
 ## What you get
 
 - Three levels: 1 Lett, 2 Middels, 3 Vanskelig.
-- Nine sets of five questions, three on each level. The front page shows every set by level,
-  with its name, what it covers and your best score.
+- Nine sets of five questions, three on each level. The front page shows
+  every set by level, with its name, what it covers and your best score.
+- Utfordring, "Hvorfor stemmer det?": Utforsk beviset, and a set of five
+  questions on the proof, from 8th grade. See [The proof](#the-proof).
 - Five kinds of question: click a side in the drawing, multiple choice,
   choose all that fit, true or false, and type a number.
-- An SVG drawing with 43 of the 45 questions: triangles, a square on the
+- An SVG drawing with 48 of the 50 questions: triangles, a square on the
   hypotenuse, a ladder, a window, a bike trip on a map, a wall corner, a
   TV screen, a slide, a flagpole, a rectangle, a rhombus, a trapezoid, a
   coordinate grid, a box, a cone, a pyramid, a floor, a square in a circle
-  and a cube.
+  a cube, and the figures of the proof.
 - A hint for every question, and the calculation after every answer.
 - After a set, a button to the next set: the next one on the level, then
   the first set of the next level.
@@ -25,6 +28,29 @@ page in the drawer is [plug/index.html](plug/index.html).
   `pytagoras:best`. The first set of a level has the key of the level, `0`,
   `1` or `2`, as before the levels had sets; the others have
   `LEVEL-SET`, such as `0-1`.
+
+## The proof
+
+Utforsk beviset is one right triangle shown three ways. You drag the two
+blue points to set the legs a and b, whole numbers from 1 to 8, or move a
+point with the arrow keys. Every figure and number follows.
+
+| Step | What it shows | The idea |
+|---|---|---|
+| 1 Halvt rektangel | The triangle and a copy turned round fill a rectangle a × b, with a unit grid | The triangle is half a rectangle: area a · b / 2. With a = b it is half a square |
+| 2 Kvadratene på sidene | A square on each side, with a² + b² = c² worked out | The squares on the legs make the square on the hypotenuse. With a = b the diagonals cut them into halves of squares: 2 + 2 = 4, the figure from Plato's Meno |
+| 3 Beviset: flytt trekantene | Four triangles in a square with side a + b; a button slides them | In place 1 the square c² is left; in place 2 the triangles make two rectangles a × b and a² + b² is left |
+
+Step 3 is where the two first ideas meet: the triangles are halves of
+rectangles, and what is left is the sums of squares. The triangles only
+slide, they never turn, so it is plain that they are the same four. The
+set Beviset then asks why examples are not a proof, the area of the
+triangle, the area of the big square, why the middle shape has right
+angles, and what is left in each place.
+
+Dragging, the arrow keys and the slide were tested with a mouse and a
+keyboard in headless Chromium. Touch was not tested on a real tablet or
+phone.
 
 ## Run it
 
@@ -42,7 +68,7 @@ The page also works opened straight from disk.
 `task pytagoras:ci` prints:
 
 ```
-index.html OK (3 levels, 9 sets, 45 questions, 5 types)
+index.html OK (3 levels, 10 sets, 50 questions, 5 types)
 ```
 
 It does not run a browser. Every question in every set was answered right
@@ -97,6 +123,11 @@ once in headless Chromium, with no errors in the console.
 | 3 | 3 Rom og modeller | A 2,6 m pole lies flat on a 2 × 1,6 m floor | true or false | false |
 | 3 | 3 Rom og modeller | Radius of the circle around a square with side 8, one decimal | number | 5,7 cm, ± 0,06 |
 | 3 | 3 Rom og modeller | Cube with side 1: face diagonal f and space diagonal r | choose all | f = √2 and r = √3 |
+| Utfordring | 1 Beviset | 3-4-5, 6-8-10 and 5-12-13 prove it for every right triangle | true or false | false: examples are not a proof |
+| Utfordring | 1 Beviset | Area of a triangle that is half a rectangle a × b | multiple choice | a · b / 2 |
+| Utfordring | 1 Beviset | Area of the big square with side a + b | multiple choice | (a + b)² |
+| Utfordring | 1 Beviset | Why the shape in the middle has right angles | multiple choice | α + β = 90°, and a straight line is 180° |
+| Utfordring | 1 Beviset | What is left when the four triangles are taken away | choose all | c² in place 1, a² + b² in place 2, the same in both |
 
 The three sets on a level ask different things, and no two questions on a
 level use the same triangle.

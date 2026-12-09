@@ -14,9 +14,11 @@
     <h1>pytagoras</h1>
     <p class="lede">
       An interactive quiz on Pythagoras' theorem for 9th grade (9. trinn) in
-      the Norwegian school. Three levels with three sets of five
-      questions each, 45 questions in all. Five kinds of question, and an SVG drawing with most of them. One HTML page with no
-      server and no build step.
+      the Norwegian school. Three levels with three sets of five questions
+      each, and a challenge on why the theorem holds: a triangle you drag,
+      shown three ways, and five questions on the proof. 50 questions in
+      all, five kinds of question, and an SVG drawing with most of them. One
+      HTML page with no server and no build step.
     </p>
     <p><a href="../">Open the quiz →</a></p>
 
@@ -41,6 +43,7 @@
           <tr><td>3, Vanskelig</td><td>1, Flere steg</td><td>About grade 5: the height of an equilateral triangle; the space diagonal of a box; the area of an isosceles triangle; the area of a square from its diagonal; a triangle with legs x and 2x</td></tr>
           <tr><td>3, Vanskelig</td><td>2, Algebra og former</td><td>An equation with legs 6 and x and hypotenuse x + 2; the height of an equilateral triangle as an expression in s; the area of a trapezoid; true or false: 1, √3 and 2 make a right triangle; the height of a cone</td></tr>
           <tr><td>3, Vanskelig</td><td>3, Rom og modeller</td><td>The slant height of a pyramid; how far a sliding ladder drops; whether a pole fits flat on a floor; the circle around a square; the diagonals of a cube</td></tr>
+          <tr><td>Utfordring</td><td>1, Beviset</td><td>From 8th grade: why examples are not a proof; the triangle as half a rectangle; the area of the square with side a + b; why the middle shape has right angles; what is left when the triangles are taken away</td></tr>
         </tbody>
       </table>
     </div>
@@ -56,6 +59,23 @@
         </tbody>
       </table>
     </div>
+    <h2>The proof</h2>
+    <p>
+      Utforsk beviset is one right triangle shown three ways. You drag two
+      points to set the legs a and b, or move them with the arrow keys, and
+      every figure and number follows.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>step</th><th>what it shows</th></tr></thead>
+        <tbody>
+          <tr><td>1, Halvt rektangel</td><td>The triangle and a copy turned round fill a rectangle a × b: the triangle is half of it. With a = b it is half a square</td></tr>
+          <tr><td>2, Kvadratene på sidene</td><td>A square on each side, and a² + b² = c² worked out. With a = b the squares split into halves of squares: 2 + 2 = 4</td></tr>
+          <tr><td>3, Beviset</td><td>Four triangles in a square with side a + b. A button slides them: first c² is left, then a² + b²</td></tr>
+        </tbody>
+      </table>
+    </div>
+
     <p class="note">
       The quiz is in Norwegian (bokmål). The best score of each set is kept in
       the browser's localStorage, under <code>pytagoras:best</code>.
@@ -65,15 +85,17 @@
 <pre>git clone https://github.com/beddari/claude-github &amp;&amp; cd claude-github
 task pytagoras:serve      <span class="d"># http://127.0.0.1:8000/</span>
 task pytagoras:ci
-<span class="d">index.html OK (3 levels, 9 sets, 45 questions, 5 types)</span></pre>
+<span class="d">index.html OK (3 levels, 10 sets, 50 questions, 5 types)</span></pre>
     <p>
       The page also works opened straight from disk, from
       <code>apps/pytagoras/index.html</code>.
     </p>
     <p class="note">
       <code>task pytagoras:ci</code> checks the levels, that every set has
-      five questions, and the kinds. Every question was answered right once in headless Chromium; CI
-      does not run a browser.
+      five questions, and the kinds. Every question was answered right once
+      in headless Chromium, and the figure was dragged there with a mouse
+      and the arrow keys. CI does not run a browser, and touch was not tested
+      on a real device.
     </p>
 
     <p>
