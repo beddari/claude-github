@@ -187,7 +187,8 @@ button.btn:disabled { opacity: .45; cursor: default; }
 .ex .fill-copy { fill: var(--muted); fill-opacity: .14; stroke: none; }
 .ex .fill-tri { fill: var(--panel); stroke: none; }
 .ex .sq-leg { fill: var(--leg); fill-opacity: .1; stroke: var(--leg); stroke-width: 2; }
-.ex .sq-hyp { fill: var(--hyp); fill-opacity: .12; stroke: var(--hyp); stroke-width: 2; }
+/* The same paper as the squares on the legs; only the outline marks the hypotenuse. */
+.ex .sq-hyp { fill: var(--leg); fill-opacity: .1; stroke: var(--hyp); stroke-width: 2; }
 .ex .outer { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
 .ex .area { font-weight: 700; fill: var(--text); }
 .ex .area.muted { fill: var(--muted); }
