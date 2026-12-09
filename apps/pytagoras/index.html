@@ -239,6 +239,7 @@ button.btn:disabled { opacity: .45; cursor: default; }
 .ex .tick { stroke: var(--text); stroke-width: 2; }
 .ex .area { font-weight: 700; fill: var(--text); }
 .ex .area.muted { fill: var(--muted); }
+.ex .tri-area { font-size: calc(var(--fs) * .8); font-weight: 600; fill: var(--leg); }
 .ex .caption { font-weight: 400; fill: var(--muted); }
 .ex .tri { transition: transform .9s ease-in-out; }
 .arr2 .tri { transform: translate(var(--dx), var(--dy)); }
@@ -815,6 +816,7 @@ function figProof(a, b, place = 1, angles = false, general = false) {
     return `<g class="tri" style="--dx:${dx}px;--dy:${-dy}px">` + poly(P, "fill-leg") +
       seg(P[0], P[1], "side leg") + seg(P[0], P[2], "side leg") + seg(P[1], P[2], "side hyp") +
       rmark(P[0], turn(k)([1, 0]), turn(k)([0, 1]), Math.min(a, b) * 0.18) +
+      (general ? txt([(P[0][0] + P[1][0] + P[2][0]) / 3, (P[0][1] + P[1][1] + P[2][1]) / 3], "ab/2", "tri-area") : "") +
       (k === 0 ? "<!--handles-->" : "") + "</g>";
   });
   // The triangle with the handles goes last, so no other triangle covers them.
@@ -836,16 +838,6 @@ function figProof(a, b, place = 1, angles = false, general = false) {
     pts: [[-0.3, -1.1], [s + 1.1, s + 0.3]],
     cls: place === 2 ? "arr2" : "",
     origin: place === 2 ? [0, b] : [0, 0]
-  };
-}
-
-// Both places side by side, for the last question.
-function figBoth(a, b) {
-  const s = a + b, gap = 2.2;
-  return {
-    body: figProof(a, b, 1, false, true).body + `<g class="arr2" transform="translate(${s + gap},0)">${figProof(a, b, 2, false, true).body}</g>` +
-      txt([s / 2, -1.6], L("Plassering 1", "Plassering 1", "Position 1"), "caption") + txt([s + gap + s / 2, -1.6], L("Plassering 2", "Plassering 2", "Position 2"), "caption"),
-    pts: [[-0.3, -2.1], [2 * s + gap + 1.1, s + 0.3]]
   };
 }
 
@@ -1990,9 +1982,9 @@ const LEVELS = [
       {
         name: { nb: "Beviset", nn: "Beviset", en: "The proof" },
         about: {
-          nb: "Fra eksempler til bevis: halve rektangler, kvadratene på sidene og fire trekanter som flyttes.",
-          nn: "Frå døme til bevis: halve rektangel, kvadrata på sidene og fire trekantar som blir flytte.",
-          en: "From examples to proof: half rectangles, the squares on the sides, and four triangles that move."
+          nb: "Fra eksempler til bevis: trekanten som et halvt rektangel, et kvadrat i midten, og arealet av det ytterste kvadratet regnet ut på to måter.",
+          nn: "Frå døme til bevis: trekanten som eit halvt rektangel, eit kvadrat i midten, og arealet av det ytterste kvadratet rekna ut på to måtar.",
+          en: "From examples to proof: the triangle as half a rectangle, a square in the middle, and the area of the outer square worked out in two ways."
         },
         questions: [
           {
@@ -2043,40 +2035,15 @@ const LEVELS = [
           {
             type: "mc",
             text: {
-              nb: "Fire like rettvinklede trekanter med kateter a og b ligger i hjørnene av et stort kvadrat med side a + b. Hva er arealet av det store kvadratet?",
-              nn: "Fire like rettvinkla trekantar med katetar a og b ligg i hjørna av eit stort kvadrat med side a + b. Kva er arealet av det store kvadratet?",
-              en: "Four identical right-angled triangles with legs a and b lie in the corners of a large square with side a + b. What is the area of the large square?"
-            },
-            svg: () => exFig(figProof(3, 4, 1, false, true), L("Fire trekanter i hjørnene av et kvadrat med side a pluss b", "Fire trekantar i hjørna av eit kvadrat med side a pluss b", "Four triangles in the corners of a square with side a plus b")),
-            options: {
-              nb: ["a² + b²", "(a + b)²", "2 · (a + b)", "4 · a · b"],
-              nn: ["a² + b²", "(a + b)²", "2 · (a + b)", "4 · a · b"],
-              en: ["a² + b²", "(a + b)²", "2 · (a + b)", "4 · a · b"]
-            },
-            answer: 1,
-            hint: {
-              nb: "Arealet av et kvadrat er side · side.",
-              nn: "Arealet av eit kvadrat er side · side.",
-              en: "The area of a square is side · side."
-            },
-            explain: {
-              nb: "Siden er a + b, så arealet er <span class=\"calc\">(a + b)²</span>. Det er ikke det samme som a² + b², for <span class=\"calc\">(a + b)² = a² + 2ab + b²</span>.",
-              nn: "Sida er a + b, så arealet er <span class=\"calc\">(a + b)²</span>. Det er ikkje det same som a² + b², for <span class=\"calc\">(a + b)² = a² + 2ab + b²</span>.",
-              en: "The side is a + b, so the area is <span class=\"calc\">(a + b)²</span>. That is not the same as a² + b², because <span class=\"calc\">(a + b)² = a² + 2ab + b²</span>."
-            }
-          },
-          {
-            type: "mc",
-            text: {
-              nb: "Det store kvadratet består av fire like rettvinklede trekanter med kateter a og b, og en firkant i midten med fire sider som alle er c. α og β er de to spisse vinklene i trekantene. Hvorfor er vinkelen i hjørnet av firkanten også 90°?",
-              nn: "Det store kvadratet er sett saman av fire like rettvinkla trekantar med katetar a og b, og ein firkant i midten med fire sider som alle er c. α og β er dei to spisse vinklane i trekantane. Kvifor er vinkelen i hjørnet av firkanten òg 90°?",
-              en: "The large square is made of four identical right-angled triangles with legs a and b, and a shape in the middle with four sides that are all c. α and β are the two acute angles of the triangles. Why is the angle at the corner of the middle shape also 90°?"
+              nb: "Det ytterste kvadratet består av fire like rettvinklede trekanter med kateter a og b, og en firkant i midten med fire sider som alle er c. α og β er de to spisse vinklene i trekantene. Hvorfor er vinkelen i hjørnet av firkanten også 90°?",
+              nn: "Det ytterste kvadratet er sett saman av fire like rettvinkla trekantar med katetar a og b, og ein firkant i midten med fire sider som alle er c. α og β er dei to spisse vinklane i trekantane. Kvifor er vinkelen i hjørnet av firkanten òg 90°?",
+              en: "The outer square is made of four identical right-angled triangles with legs a and b, and a shape in the middle with four sides that are all c. α and β are the two acute angles of the triangles. Why is the angle at the corner of the middle shape also 90°?"
             },
             svg: () => exFig(figProof(3, 4, 1, true, true), L("Vinklene alfa og beta ved et hjørne av firkanten i midten", "Vinklane alfa og beta ved eit hjørne av firkanten i midten", "The angles alpha and beta at a corner of the shape in the middle")),
             options: {
-              nb: ["Fordi den ser rett ut på tegningen", "Fordi α + β = 90°, og langs en rett linje er det 180°", "Fordi alle firkanter har rette vinkler", "Fordi c er den lengste siden"],
-              nn: ["Fordi han ser rett ut på teikninga", "Fordi α + β = 90°, og langs ei rett line er det 180°", "Fordi alle firkantar har rette vinklar", "Fordi c er den lengste sida"],
-              en: ["Because it looks right in the drawing", "Because α + β = 90°, and a straight line is 180°", "Because every four-sided shape has right angles", "Because c is the longest side"]
+              nb: ["Fordi den ser rett ut på tegningen","Fordi α + β = 90°, og langs en rett linje er det 180°","Fordi alle firkanter har rette vinkler","Fordi c er den lengste siden"],
+              nn: ["Fordi han ser rett ut på teikninga","Fordi α + β = 90°, og langs ei rett line er det 180°","Fordi alle firkantar har rette vinklar","Fordi c er den lengste sida"],
+              en: ["Because it looks right in the drawing","Because α + β = 90°, and a straight line is 180°","Because every four-sided shape has right angles","Because c is the longest side"]
             },
             answer: 1,
             hint: {
@@ -2085,34 +2052,60 @@ const LEVELS = [
               en: "The three angles at the point lie along a straight line. What do the two acute angles of a right-angled triangle add up to?"
             },
             explain: {
-              nb: "Vinklene i en trekant er til sammen 180°. Den rette vinkelen tar 90°, så <span class=\"calc\">α + β = 90°</span>. Langs siden av det store kvadratet er det 180°, så vinkelen som er igjen, er <span class=\"calc\">180° − 90° = 90°</span>. Firkanten i midten er et kvadrat med areal c².",
-              nn: "Vinklane i ein trekant er til saman 180°. Den rette vinkelen tek 90°, så <span class=\"calc\">α + β = 90°</span>. Langs sida av det store kvadratet er det 180°, så vinkelen som er att, er <span class=\"calc\">180° − 90° = 90°</span>. Firkanten i midten er eit kvadrat med areal c².",
-              en: "The angles of a triangle add up to 180°. The right angle takes 90°, so <span class=\"calc\">α + β = 90°</span>. Along the side of the large square there are 180°, so the angle left over is <span class=\"calc\">180° − 90° = 90°</span>. The shape in the middle is a square with area c²."
+              nb: "Vinklene i en trekant er til sammen 180°. Den rette vinkelen tar 90°, så <span class=\"calc\">α + β = 90°</span>. Langs siden av det ytterste kvadratet er det 180°, så vinkelen som er igjen, er <span class=\"calc\">180° − 90° = 90°</span>. Firkanten i midten er altså et kvadrat, med areal c². Det trenger vi i neste oppgave.",
+              nn: "Vinklane i ein trekant er til saman 180°. Den rette vinkelen tek 90°, så <span class=\"calc\">α + β = 90°</span>. Langs sida av det ytterste kvadratet er det 180°, så vinkelen som er att, er <span class=\"calc\">180° − 90° = 90°</span>. Firkanten i midten er altså eit kvadrat, med areal c². Det treng vi i neste oppgåve.",
+              en: "The angles of a triangle add up to 180°. The right angle takes 90°, so <span class=\"calc\">α + β = 90°</span>. Along the side of the outer square there are 180°, so the angle left over is <span class=\"calc\">180° − 90° = 90°</span>. So the shape in the middle is a square, with area c². We need that in the next question."
             }
           },
           {
             type: "multi",
             text: {
-              nb: "De fire trekantene flyttes, som i figuren. Hva er igjen når du tar bort trekantene fra hvert av de to like store kvadratene? Velg alle som passer.",
-              nn: "Dei fire trekantane blir flytte, som i figuren. Kva er att når du tek bort trekantane frå kvart av dei to like store kvadrata? Vel alle som passar.",
-              en: "The four triangles are moved, as in the figure. What is left when you take the triangles away from each of the two equal squares? Choose all that fit."
+              nb: "Nå regner vi ut arealet av det ytterste kvadratet på to måter. Siden er a + b. Kvadratet er også de fire trekantene og kvadratet i midten lagt sammen. Hvilke uttrykk er lik arealet av det ytterste kvadratet? Velg alle som passer.",
+              nn: "No reknar vi ut arealet av det ytterste kvadratet på to måtar. Sida er a + b. Kvadratet er òg dei fire trekantane og kvadratet i midten lagde saman. Kva for uttrykk er lik arealet av det ytterste kvadratet? Vel alle som passar.",
+              en: "Now we work out the area of the outer square in two ways. Its side is a + b. The square is also the four triangles and the square in the middle put together. Which expressions equal the area of the outer square? Choose all that fit."
             },
-            svg: () => exFig(figBoth(3, 4), L("De fire trekantene i to plasseringer i like store kvadrater", "Dei fire trekantane i to plasseringar i like store kvadrat", "The four triangles in two positions in equal squares")),
+            svg: () => exFig(figProof(3, 4, 1, false, true), L("Det ytterste kvadratet: fire rettvinklede trekanter på ab/2 og et kvadrat c² i midten", "Det ytterste kvadratet: fire rettvinkla trekantar på ab/2 og eit kvadrat c² i midten", "The outer square: four right-angled triangles of ab/2 and a square c² in the middle")),
             options: {
-              nb: ["c² i plassering 1", "a² + b² i plassering 2", "Like mye i begge", "Mer i plassering 1 enn i plassering 2"],
-              nn: ["c² i plassering 1", "a² + b² i plassering 2", "Like mykje i begge", "Meir i plassering 1 enn i plassering 2"],
-              en: ["c² in position 1", "a² + b² in position 2", "The same in both", "More in position 1 than in position 2"]
+              nb: ["(a + b)²","4 · ab/2 + c²","ab + c²","2 · (a + b)"],
+              nn: ["(a + b)²","4 · ab/2 + c²","ab + c²","2 · (a + b)"],
+              en: ["(a + b)²","4 · ab/2 + c²","ab + c²","2 · (a + b)"]
             },
-            answer: [0, 1, 2],
+            answer: [0, 1],
             hint: {
-              nb: "Begge store kvadratene har side a + b, og de fire trekantene er de samme.",
-              nn: "Begge dei store kvadrata har side a + b, og dei fire trekantane er dei same.",
-              en: "Both large squares have side a + b, and the four triangles are the same."
+              nb: "Den ene måten bruker siden a + b. Den andre legger sammen delene: fire trekanter på ab/2 hver, og kvadratet c² i midten.",
+              nn: "Den eine måten brukar sida a + b. Den andre legg saman delane: fire trekantar på ab/2 kvar, og kvadratet c² i midten.",
+              en: "One way uses the side a + b. The other adds up the pieces: four triangles of ab/2 each, and the square c² in the middle."
             },
             explain: {
-              nb: "I plassering 1 er det tomme feltet et kvadrat, <span class=\"calc\">c²</span>. I plassering 2 er det to kvadrater, <span class=\"calc\">a² + b²</span>, og trekantene danner to rektangler a × b. Vi tok bort det samme fra like store kvadrater, så det som er igjen, er like stort: <b>a² + b² = c²</b>. Med algebra: <span class=\"calc\">(a + b)² = c² + 4 · ab/2</span> gir <span class=\"calc\">a² + 2ab + b² = c² + 2ab</span>, altså <span class=\"calc\">a² + b² = c²</span>.",
-              nn: "I plassering 1 er det tomme feltet eit kvadrat, <span class=\"calc\">c²</span>. I plassering 2 er det to kvadrat, <span class=\"calc\">a² + b²</span>, og trekantane dannar to rektangel a × b. Vi tok bort det same frå like store kvadrat, så det som er att, er like stort: <b>a² + b² = c²</b>. Med algebra: <span class=\"calc\">(a + b)² = c² + 4 · ab/2</span> gir <span class=\"calc\">a² + 2ab + b² = c² + 2ab</span>, altså <span class=\"calc\">a² + b² = c²</span>.",
-              en: "In position 1 the empty part is a square, <span class=\"calc\">c²</span>. In position 2 it is two squares, <span class=\"calc\">a² + b²</span>, and the triangles form two rectangles a × b. We took the same away from equal squares, so what is left is equal: <b>a² + b² = c²</b>. With algebra: <span class=\"calc\">(a + b)² = c² + 4 · ab/2</span> gives <span class=\"calc\">a² + 2ab + b² = c² + 2ab</span>, so <span class=\"calc\">a² + b² = c²</span>."
+              nb: "Med siden: <span class=\"calc\">(a + b)²</span>. Med delene: fire trekanter på <span class=\"calc\">ab/2</span> og kvadratet i midten, <span class=\"calc\">4 · ab/2 + c²</span>. Begge er arealet av det samme kvadratet. ab + c² teller bare to trekanter, og 2 · (a + b) er halve omkretsen.",
+              nn: "Med sida: <span class=\"calc\">(a + b)²</span>. Med delane: fire trekantar på <span class=\"calc\">ab/2</span> og kvadratet i midten, <span class=\"calc\">4 · ab/2 + c²</span>. Begge er arealet av det same kvadratet. ab + c² tel berre to trekantar, og 2 · (a + b) er halve omkrinsen.",
+              en: "From the side: <span class=\"calc\">(a + b)²</span>. From the pieces: four triangles of <span class=\"calc\">ab/2</span> and the square in the middle, <span class=\"calc\">4 · ab/2 + c²</span>. Both are the area of the same square. ab + c² counts only two triangles, and 2 · (a + b) is half the perimeter."
+            }
+          },
+          {
+            type: "mc",
+            text: {
+              nb: "De to uttrykkene er arealet av det samme kvadratet, så de er like: (a + b)² = 4 · ab/2 + c². Gang ut og forenkle. Hva står igjen?",
+              nn: "Dei to uttrykka er arealet av det same kvadratet, så dei er like: (a + b)² = 4 · ab/2 + c². Gong ut og forenkle. Kva står att?",
+              en: "The two expressions are the area of the same square, so they are equal: (a + b)² = 4 · ab/2 + c². Expand and simplify. What is left?"
+            },
+            svg: () => exFig(figProof(3, 4, 1, false, true), L("Det ytterste kvadratet: fire rettvinklede trekanter på ab/2 og et kvadrat c² i midten", "Det ytterste kvadratet: fire rettvinkla trekantar på ab/2 og eit kvadrat c² i midten", "The outer square: four right-angled triangles of ab/2 and a square c² in the middle")),
+            see: 2,
+            options: {
+              nb: ["a² + b² = c²","a + b = c","a² + 2ab + b² = c²","2ab = c²"],
+              nn: ["a² + b² = c²","a + b = c","a² + 2ab + b² = c²","2ab = c²"],
+              en: ["a² + b² = c²","a + b = c","a² + 2ab + b² = c²","2ab = c²"]
+            },
+            answer: 0,
+            hint: {
+              nb: "(a + b)² = a² + 2ab + b², og 4 · ab/2 = 2ab. Trekk fra 2ab på begge sider.",
+              nn: "(a + b)² = a² + 2ab + b², og 4 · ab/2 = 2ab. Trekk frå 2ab på begge sider.",
+              en: "(a + b)² = a² + 2ab + b², and 4 · ab/2 = 2ab. Subtract 2ab from both sides."
+            },
+            explain: {
+              nb: "<span class=\"calc\">a² + 2ab + b² = 2ab + c²</span>. Trekk fra 2ab på begge sider: <span class=\"calc\">a² + b² = c²</span>. Det gjelder for alle a og b, så setningen er bevist. Utforsk beviset, steg 3, viser det samme uten algebra: flytt trekantene, og det tomme feltet blir a² + b².",
+              nn: "<span class=\"calc\">a² + 2ab + b² = 2ab + c²</span>. Trekk frå 2ab på begge sider: <span class=\"calc\">a² + b² = c²</span>. Det gjeld for alle a og b, så setninga er bevist. Utforsk beviset, steg 3, viser det same utan algebra: flytt trekantane, og det tomme feltet blir a² + b².",
+              en: "<span class=\"calc\">a² + 2ab + b² = 2ab + c²</span>. Subtract 2ab from both sides: <span class=\"calc\">a² + b² = c²</span>. This holds for every a and b, so the theorem is proved. Explore the proof, step 3, shows the same without algebra: move the triangles, and the empty part becomes a² + b²."
             }
           }
         ]
@@ -2666,17 +2659,17 @@ const EX_TABS = [
       const s = calc(`a + b = ${a + b}`), c2 = calc(`c² = ${a * a + b * b}`), ab2 = calc(`a² + b² = ${a * a} + ${b * b}`);
       return L(
         (place === 1
-          ? `<p><b>Plassering 1.</b> Det store kvadratet har side ${s}. Fire like trekanter ligger i hjørnene. Det tomme feltet i midten er et kvadrat med side c, så arealet er ${c2}.</p>`
+          ? `<p><b>Plassering 1.</b> Det ytterste kvadratet har side ${s}. Fire like trekanter ligger i hjørnene. Det tomme feltet i midten er et kvadrat med side c, så arealet er ${c2}.</p>`
           : `<p><b>Plassering 2.</b> De samme fire trekantene, bare flyttet. To og to danner de et rektangel a × b: halve rektangler, som i steg 1. Det tomme er nå to kvadrater: ${ab2}.</p>`) +
-          `<p>Begge store kvadratene er like store, og de fire trekantene er de samme. Da må det tomme være like stort i begge: <b>a² + b² = c²</b>. Det gjelder uansett hvordan du drar trekanten.</p>`,
+          `<p>Begge de ytterste kvadratene er like store, og de fire trekantene er de samme. Da må det tomme være like stort i begge: <b>a² + b² = c²</b>. Det gjelder uansett hvordan du drar trekanten.</p>`,
         (place === 1
-          ? `<p><b>Plassering 1.</b> Det store kvadratet har side ${s}. Fire like trekantar ligg i hjørna. Det tomme feltet i midten er eit kvadrat med side c, så arealet er ${c2}.</p>`
+          ? `<p><b>Plassering 1.</b> Det ytterste kvadratet har side ${s}. Fire like trekantar ligg i hjørna. Det tomme feltet i midten er eit kvadrat med side c, så arealet er ${c2}.</p>`
           : `<p><b>Plassering 2.</b> Dei same fire trekantane, berre flytte. To og to dannar dei eit rektangel a × b: halve rektangel, som i steg 1. Det tomme er no to kvadrat: ${ab2}.</p>`) +
-          `<p>Begge dei store kvadrata er like store, og dei fire trekantane er dei same. Då må det tomme vere like stort i begge: <b>a² + b² = c²</b>. Det gjeld same korleis du drar trekanten.</p>`,
+          `<p>Begge dei ytterste kvadrata er like store, og dei fire trekantane er dei same. Då må det tomme vere like stort i begge: <b>a² + b² = c²</b>. Det gjeld same korleis du drar trekanten.</p>`,
         (place === 1
-          ? `<p><b>Position 1.</b> The large square has side ${s}. Four identical triangles lie in the corners. The empty part in the middle is a square with side c, so its area is ${c2}.</p>`
+          ? `<p><b>Position 1.</b> The outer square has side ${s}. Four identical triangles lie in the corners. The empty part in the middle is a square with side c, so its area is ${c2}.</p>`
           : `<p><b>Position 2.</b> The same four triangles, only moved. In pairs they form a rectangle a × b: half rectangles, as in step 1. The empty part is now two squares: ${ab2}.</p>`) +
-          `<p>Both large squares are the same size, and the four triangles are the same. So the empty part must be the same size in both: <b>a² + b² = c²</b>. This holds however you drag the triangle.</p>`
+          `<p>Both outer squares are the same size, and the four triangles are the same. So the empty part must be the same size in both: <b>a² + b² = c²</b>. This holds however you drag the triangle.</p>`
       );
     }
   }
