@@ -107,6 +107,20 @@ p { margin: 0 0 12px; }
 .dots .wrong { background: var(--bad); border-color: var(--bad); }
 .type { font-size: .85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
 .q { font-size: 1.15rem; font-weight: 600; }
+.eqs { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 0; font-weight: 400; }
+.eqs .calc { font-size: 1.15rem; }
+.summary .eqs { display: inline; }
+.summary .eqs .calc { font-size: inherit; }
+.summary .eqs .calc + .calc::before { content: ", "; }
+.claim {
+  font-size: 1.1rem; font-weight: 600; margin: 10px 0 8px;
+  padding: 8px 14px; border-left: 4px solid var(--accent); border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+}
+.claim-label {
+  display: block; font-size: .75rem; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px;
+}
 figure { margin: 12px 0; text-align: center; }
 figure svg { width: 100%; max-width: 420px; height: auto; }
 .qgrid figure svg { max-height: 40vh; }
@@ -222,6 +236,7 @@ button.btn:disabled { opacity: .45; cursor: default; }
 /* The same paper as the squares on the legs; only the outline marks the hypotenuse. */
 .ex .sq-hyp { fill: var(--leg); fill-opacity: .1; stroke: var(--hyp); stroke-width: 2; }
 .ex .outer { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+.ex .tick { stroke: var(--text); stroke-width: 2; }
 .ex .area { font-weight: 700; fill: var(--text); }
 .ex .area.muted { fill: var(--muted); }
 .ex .caption { font-weight: 400; fill: var(--muted); }
@@ -803,11 +818,16 @@ function figProof(a, b, place = 1, angles = false) {
   const triangles = tris.slice(1).join("") + tris[0];
   const ang = angles ? txt([b - 1.05, 0.45], "α", "lbl-leg") + txt([b + 1, 0.45], "β", "lbl-leg") +
     txt([b, 1.15], "?", "lbl-unk") : "";
+  // The bottom and right sides read b, then a, in both places, so their
+  // labels stay put while the triangles move.
+  const sides = seg([b, -0.22], [b, 0.22], "tick") + seg([s - 0.22, b], [s + 0.22, b], "tick") +
+    txt([b / 2, -0.6], "b", "lbl-leg") + txt([b + a / 2, -0.6], "a", "lbl-leg") +
+    txt([s + 0.45, b / 2], "b", "lbl-leg", "start") + txt([s + 0.45, b + a / 2], "a", "lbl-leg", "start");
   return {
-    body: poly([[0, 0], [s, 0], [s, s], [0, s]], "outer") + triangles +
+    body: poly([[0, 0], [s, 0], [s, s], [0, s]], "outer") + triangles + sides +
       txt([s / 2, s / 2], `c² = ${a * a + b * b}`, "area l1") +
       txt([b / 2, b / 2], `b² = ${b * b}`, "area l2") + txt([b + a / 2, b + a / 2], `a² = ${a * a}`, "area l2") + ang,
-    pts: [[-0.3, -0.3], [s + 0.3, s + 0.3]],
+    pts: [[-0.3, -1.1], [s + 1.1, s + 0.3]],
     cls: place === 2 ? "arr2" : "",
     origin: place === 2 ? [0, b] : [0, 0]
   };
@@ -815,11 +835,11 @@ function figProof(a, b, place = 1, angles = false) {
 
 // Both places side by side, for the last question.
 function figBoth(a, b) {
-  const s = a + b, gap = 1.6;
+  const s = a + b, gap = 2.2;
   return {
     body: figProof(a, b, 1).body + `<g class="arr2" transform="translate(${s + gap},0)">${figProof(a, b, 2).body}</g>` +
-      txt([s / 2, -0.8], L("Plassering 1", "Plassering 1", "Position 1"), "caption") + txt([s + gap + s / 2, -0.8], L("Plassering 2", "Plassering 2", "Position 2"), "caption"),
-    pts: [[-0.3, -1.3], [2 * s + gap + 0.3, s + 0.3]]
+      txt([s / 2, -1.6], L("Plassering 1", "Plassering 1", "Position 1"), "caption") + txt([s + gap + s / 2, -1.6], L("Plassering 2", "Plassering 2", "Position 2"), "caption"),
+    pts: [[-0.3, -2.1], [2 * s + gap + 1.1, s + 0.3]]
   };
 }
 
@@ -1972,9 +1992,9 @@ const LEVELS = [
           {
             type: "tf",
             text: {
-              nb: "3² + 4² = 5², 6² + 8² = 10² og 5² + 12² = 13². Påstand: Da har vi bevist at a² + b² = c² gjelder i alle rettvinklede trekanter.",
-              nn: "3² + 4² = 5², 6² + 8² = 10² og 5² + 12² = 13². Påstand: Då har vi bevist at a² + b² = c² gjeld i alle rettvinkla trekantar.",
-              en: "3² + 4² = 5², 6² + 8² = 10² and 5² + 12² = 13². Statement: So we have proved that a² + b² = c² holds in every right-angled triangle."
+              nb: "Vi har sjekket tre rettvinklede trekanter:<span class=\"eqs\"><span class=\"calc\">3² + 4² = 5²</span><span class=\"calc\">6² + 8² = 10²</span><span class=\"calc\">5² + 12² = 13²</span></span>Påstand: Da har vi bevist at a² + b² = c² gjelder i alle rettvinklede trekanter.",
+              nn: "Vi har sjekka tre rettvinkla trekantar:<span class=\"eqs\"><span class=\"calc\">3² + 4² = 5²</span><span class=\"calc\">6² + 8² = 10²</span><span class=\"calc\">5² + 12² = 13²</span></span>Påstand: Då har vi bevist at a² + b² = c² gjeld i alle rettvinkla trekantar.",
+              en: "We have checked three right-angled triangles:<span class=\"eqs\"><span class=\"calc\">3² + 4² = 5²</span><span class=\"calc\">6² + 8² = 10²</span><span class=\"calc\">5² + 12² = 13²</span></span>Statement: So we have proved that a² + b² = c² holds in every right-angled triangle."
             },
             svg: () => exFig(figSquares(3, 4), L("Kvadratene på sidene i en trekant med kateter 3 og 4", "Kvadrata på sidene i ein trekant med katetar 3 og 4", "The squares on the sides of a triangle with legs 3 and 4")),
             answer: false,
@@ -2376,6 +2396,16 @@ function home() {
   app.querySelector("[data-why]").addEventListener("click", () => explore());
 }
 
+// A question's text; in a true-or-false question the statement after
+// "Påstand:" or "Statement:" goes in a box of its own, with its label above.
+function questionText(q) {
+  const text = tx(q.text);
+  const m = text.match(/^(.*?)(Påstand|Statement):\s*(.*)$/s);
+  if (!m) return `<p class="q">${text}</p>`;
+  return (m[1].trim() ? `<p class="q">${m[1].trim()}</p>` : "") +
+    `<p class="claim"><span class="claim-label">${m[2]}</span>${m[3]}</p>`;
+}
+
 function start(level, set) {
   state = { level, set, i: 0, results: [] };
   show();
@@ -2401,7 +2431,7 @@ function show() {
       <div class="qgrid ${q.svg ? "has-fig" : ""}">
         <div class="qhead">
           <div class="type">${ui("types")[q.type]}</div>
-          <p class="q">${tx(q.text)}</p>
+          ${questionText(q)}
         </div>
         ${q.svg ? `<figure>${q.svg()}</figure>` : ""}
         <div class="qbody">
