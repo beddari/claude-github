@@ -62,10 +62,16 @@ numbers.
 
 Step 3 is where the two first ideas meet: the triangles are halves of
 rectangles, and what is left is the sums of squares. The triangles only
-slide, they never turn, so it is plain that they are the same four. The
-set Beviset then asks why examples are not a proof, the area of the
-triangle, the area of the big square, why the middle shape has right
-angles, and what is left in each place.
+slide, they never turn, so it is plain that they are the same four.
+
+The set Beviset is the same proof with algebra, as one chain on one figure:
+examples are not a proof; the triangle is half a rectangle, so its area is
+ab/2; the shape in the middle is a square, so its area is c²; the outermost
+square has the area (a + b)² from its side and 4 · ab/2 + c² from its
+pieces; and setting the two equal leaves a² + b² = c². The figures of the
+set say only letters, c², ab/2, a and b, as the questions do; the explorer,
+where the pupil picks the numbers, shows numbers. The last question links
+to step 3 of the explorer, the same proof without algebra.
 
 The proof is reached three ways: the button "Hvorfor stemmer det?" under
 the formula on the front page, the Utfordring part at the end of the front
@@ -181,9 +187,9 @@ once in each language in headless Chromium, with no errors in the console.
 | 3 | 3 Rom og modeller | Cube with side 1: face diagonal f and space diagonal r | choose all | f = √2 and r = √3 |
 | Utfordring | 1 Beviset | 3-4-5, 6-8-10 and 5-12-13 prove it for every right triangle | true or false | false: examples are not a proof |
 | Utfordring | 1 Beviset | Area of a triangle that is half a rectangle a × b | multiple choice | a · b / 2 |
-| Utfordring | 1 Beviset | Area of the big square with side a + b | multiple choice | (a + b)² |
 | Utfordring | 1 Beviset | Why the shape in the middle has right angles | multiple choice | α + β = 90°, and a straight line is 180° |
-| Utfordring | 1 Beviset | What is left when the four triangles are taken away | choose all | c² in place 1, a² + b² in place 2, the same in both |
+| Utfordring | 1 Beviset | The area of the outermost square, in two ways | choose all | (a + b)² and 4 · ab/2 + c² |
+| Utfordring | 1 Beviset | Set the two equal and simplify | multiple choice | a² + b² = c² |
 
 The three sets on a level ask different things, and no two questions on a
 level use the same triangle.
