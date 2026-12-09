@@ -49,7 +49,7 @@ numbers.
 | Step | What it shows | The idea |
 |---|---|---|
 | 1 Halvt rektangel | The triangle and a copy turned round fill a rectangle a × b, with a unit grid | The triangle is half a rectangle: area a · b / 2. With a = b it is half a square |
-| 2 Kvadratene på sidene | A square on each side, each with a unit mesh along its own sides, and a² + b² = c² worked out | The squares on the legs make the square on the hypotenuse. With a = b the diagonals cut them into halves of squares: 2 + 2 = 4, the figure from Plato's Meno |
+| 2 Kvadratene på sidene | A square on each side, all three on the same squared paper: one unit grid that runs the same way everywhere, so the tilted square on the hypotenuse cuts across it, whole squares and pieces. The orange outline marks the hypotenuse | The squares on the legs make the square on the hypotenuse. With a = b the diagonals cut them into halves of squares: 2 + 2 = 4, the figure from Plato's Meno |
 | 3 Beviset: flytt trekantene | Four triangles in a square with side a + b; a button slides them | In place 1 the square c² is left; in place 2 the triangles make two rectangles a × b and a² + b² is left |
 
 Step 3 is where the two first ideas meet: the triangles are halves of

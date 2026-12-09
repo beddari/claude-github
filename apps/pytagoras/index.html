@@ -187,7 +187,8 @@ button.btn:disabled { opacity: .45; cursor: default; }
 .ex .fill-copy { fill: var(--muted); fill-opacity: .14; stroke: none; }
 .ex .fill-tri { fill: var(--panel); stroke: none; }
 .ex .sq-leg { fill: var(--leg); fill-opacity: .1; stroke: var(--leg); stroke-width: 2; }
-.ex .sq-hyp { fill: var(--hyp); fill-opacity: .12; stroke: var(--hyp); stroke-width: 2; }
+/* The same paper as the squares on the legs; only the outline marks the hypotenuse. */
+.ex .sq-hyp { fill: var(--leg); fill-opacity: .1; stroke: var(--hyp); stroke-width: 2; }
 .ex .outer { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
 .ex .area { font-weight: 700; fill: var(--text); }
 .ex .area.muted { fill: var(--muted); }
@@ -701,18 +702,14 @@ function cText(a, b) {
   return Number.isInteger(c) ? `c = ${c}` : `c ≈ ${fmt(Math.round(c * 10) / 10)}`;
 }
 
-// A unit mesh inside the square P, Q, R, S, along its sides P→Q and P→R.
-// When the side is not a whole number, the last row is a part row.
-function tiltedGrid(P, Q, R) {
-  const c = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
-  const u = [(Q[0] - P[0]) / c, (Q[1] - P[1]) / c], v = [(R[0] - P[0]) / c, (R[1] - P[1]) / c];
-  const at = (p, w, k) => [p[0] + w[0] * k, p[1] + w[1] * k];
-  let g = "";
-  for (let k = 1; k < c - 1e-9; k++) {
-    g += seg(at(P, u, k), at(at(P, u, k), v, c), "ugrid");
-    g += seg(at(P, v, k), at(at(P, v, k), u, c), "ugrid");
-  }
-  return g;
+// The squared paper under a shape: the same unit grid as everywhere else,
+// cut to the shape, so the lines run the same way in every square.
+function paperIn(shape, id) {
+  const xs = shape.map(p => p[0]), ys = shape.map(p => p[1]);
+  const x0 = Math.floor(Math.min(...xs)), x1 = Math.ceil(Math.max(...xs));
+  const y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys));
+  return `<clipPath id="${id}"><polygon points="${shape.map(pt).join(" ")}" /></clipPath>` +
+    `<g clip-path="url(#${id})">${unitGrid(x0 - 1, y0 - 1, x1 + 1, y1 + 1)}</g>`;
 }
 
 // Inngang 1: the triangle and a copy turned round fill the rectangle a × b.
@@ -741,7 +738,7 @@ function figSquares(a, b) {
   return {
     body: poly([O, B, [b, -b], [0, -b]], "sq-leg") + unitGrid(0, -b, b, 0) +
       poly([O, A, [-a, a], [-a, 0]], "sq-leg") + unitGrid(-a, 0, 0, a) +
-      poly([B, A, Ac, Bc], "sq-hyp") + tiltedGrid(B, A, Bc) +
+      poly([B, A, Ac, Bc], "sq-hyp") + paperIn([B, A, Ac, Bc], `hyp-${a}-${b}`) +
       (meno ? seg(B, [0, -b], "side dash") + seg(A, [-a, 0], "side dash") +
         seg(B, Ac, "side dash") + seg(A, Bc, "side dash") : "") +
       poly([O, B, A], "fill-tri") +
