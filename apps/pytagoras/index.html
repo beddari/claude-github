@@ -812,6 +812,7 @@ function figProof(a, b, place = 1, angles = false) {
     const dx = at2[k][0] - p0[0], dy = at2[k][1] - p0[1];
     return `<g class="tri" style="--dx:${dx}px;--dy:${-dy}px">` + poly(P, "fill-leg") +
       seg(P[0], P[1], "side leg") + seg(P[0], P[2], "side leg") + seg(P[1], P[2], "side hyp") +
+      rmark(P[0], turn(k)([1, 0]), turn(k)([0, 1]), Math.min(a, b) * 0.18) +
       (k === 0 ? "<!--handles-->" : "") + "</g>";
   });
   // The triangle with the handles goes last, so no other triangle covers them.
@@ -2037,9 +2038,9 @@ const LEVELS = [
           {
             type: "mc",
             text: {
-              nb: "Fire like trekanter ligger i hjørnene av et stort kvadrat med side a + b. Hva er arealet av det store kvadratet?",
-              nn: "Fire like trekantar ligg i hjørna av eit stort kvadrat med side a + b. Kva er arealet av det store kvadratet?",
-              en: "Four identical triangles lie in the corners of a large square with side a + b. What is the area of the large square?"
+              nb: "Fire like rettvinklede trekanter med kateter a og b ligger i hjørnene av et stort kvadrat med side a + b. Hva er arealet av det store kvadratet?",
+              nn: "Fire like rettvinkla trekantar med katetar a og b ligg i hjørna av eit stort kvadrat med side a + b. Kva er arealet av det store kvadratet?",
+              en: "Four identical right-angled triangles with legs a and b lie in the corners of a large square with side a + b. What is the area of the large square?"
             },
             svg: () => exFig(figProof(3, 4, 1), L("Fire trekanter i hjørnene av et kvadrat med side a pluss b", "Fire trekantar i hjørna av eit kvadrat med side a pluss b", "Four triangles in the corners of a square with side a plus b")),
             options: {
@@ -2062,9 +2063,9 @@ const LEVELS = [
           {
             type: "mc",
             text: {
-              nb: "Firkanten i midten har fire sider som alle er c. Hvorfor er vinkelen i hjørnet av den også 90°?",
-              nn: "Firkanten i midten har fire sider som alle er c. Kvifor er vinkelen i hjørnet av han også 90°?",
-              en: "The shape in the middle has four sides that are all c. Why is the angle at its corner also 90°?"
+              nb: "Det store kvadratet består av fire like rettvinklede trekanter med kateter a og b, og en firkant i midten med fire sider som alle er c. α og β er de to spisse vinklene i trekantene. Hvorfor er vinkelen i hjørnet av firkanten også 90°?",
+              nn: "Det store kvadratet er sett saman av fire like rettvinkla trekantar med katetar a og b, og ein firkant i midten med fire sider som alle er c. α og β er dei to spisse vinklane i trekantane. Kvifor er vinkelen i hjørnet av firkanten òg 90°?",
+              en: "The large square is made of four identical right-angled triangles with legs a and b, and a shape in the middle with four sides that are all c. α and β are the two acute angles of the triangles. Why is the angle at the corner of the middle shape also 90°?"
             },
             svg: () => exFig(figProof(3, 4, 1, true), L("Vinklene alfa og beta ved et hjørne av firkanten i midten", "Vinklane alfa og beta ved eit hjørne av firkanten i midten", "The angles alpha and beta at a corner of the shape in the middle")),
             options: {
