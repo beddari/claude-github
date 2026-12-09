@@ -803,7 +803,9 @@ function figSquares(a, b) {
 // Inngang 3: four triangles in a square with side a + b. In place 1 the
 // triangles sit in the corners and c² is left; in place 2 they make two
 // rectangles a × b and a² + b² is left. Each triangle only moves, it never turns.
-function figProof(a, b, place = 1, angles = false) {
+// general: the questions ask about any a and b, so the figure says c², a²,
+// b², a and b; the explorer is a figure with numbers, so it says them too.
+function figProof(a, b, place = 1, angles = false, general = false) {
   const s = a + b;
   const turn = k => p => { let [x, y] = p; for (let i = 0; i < k; i++) [x, y] = [-y, x]; return [x, y]; };
   const at1 = [[0, 0], [s, 0], [s, s], [0, s]], at2 = [[0, b], [s, 0], [b, s], [b, b]];
@@ -819,15 +821,18 @@ function figProof(a, b, place = 1, angles = false) {
   const triangles = tris.slice(1).join("") + tris[0];
   const ang = angles ? txt([b - 1.05, 0.45], "α", "lbl-leg") + txt([b + 1, 0.45], "β", "lbl-leg") +
     txt([b, 1.15], "?", "lbl-unk") : "";
+  // A side with room for it shows its length: b = 4 needs about 3 units.
+  const side = (name, n) => general || n < 3 ? name : `${name} = ${n}`;
+  const area = (name, n) => general ? `${name}²` : `${name}² = ${n}`;
   // The bottom and right sides read b, then a, in both places, so their
   // labels stay put while the triangles move.
   const sides = seg([b, -0.22], [b, 0.22], "tick") + seg([s - 0.22, b], [s + 0.22, b], "tick") +
-    txt([b / 2, -0.6], "b", "lbl-leg") + txt([b + a / 2, -0.6], "a", "lbl-leg") +
-    txt([s + 0.45, b / 2], "b", "lbl-leg", "start") + txt([s + 0.45, b + a / 2], "a", "lbl-leg", "start");
+    txt([b / 2, -0.6], side("b", b), "lbl-leg") + txt([b + a / 2, -0.6], side("a", a), "lbl-leg") +
+    txt([s + 0.45, b / 2], side("b", b), "lbl-leg", "start") + txt([s + 0.45, b + a / 2], side("a", a), "lbl-leg", "start");
   return {
     body: poly([[0, 0], [s, 0], [s, s], [0, s]], "outer") + triangles + sides +
-      txt([s / 2, s / 2], `c² = ${a * a + b * b}`, "area l1") +
-      txt([b / 2, b / 2], `b² = ${b * b}`, "area l2") + txt([b + a / 2, b + a / 2], `a² = ${a * a}`, "area l2") + ang,
+      txt([s / 2, s / 2], area("c", a * a + b * b), "area l1") +
+      txt([b / 2, b / 2], area("b", b * b), "area l2") + txt([b + a / 2, b + a / 2], area("a", a * a), "area l2") + ang,
     pts: [[-0.3, -1.1], [s + 1.1, s + 0.3]],
     cls: place === 2 ? "arr2" : "",
     origin: place === 2 ? [0, b] : [0, 0]
@@ -838,7 +843,7 @@ function figProof(a, b, place = 1, angles = false) {
 function figBoth(a, b) {
   const s = a + b, gap = 2.2;
   return {
-    body: figProof(a, b, 1).body + `<g class="arr2" transform="translate(${s + gap},0)">${figProof(a, b, 2).body}</g>` +
+    body: figProof(a, b, 1, false, true).body + `<g class="arr2" transform="translate(${s + gap},0)">${figProof(a, b, 2, false, true).body}</g>` +
       txt([s / 2, -1.6], L("Plassering 1", "Plassering 1", "Position 1"), "caption") + txt([s + gap + s / 2, -1.6], L("Plassering 2", "Plassering 2", "Position 2"), "caption"),
     pts: [[-0.3, -2.1], [2 * s + gap + 1.1, s + 0.3]]
   };
@@ -2042,7 +2047,7 @@ const LEVELS = [
               nn: "Fire like rettvinkla trekantar med katetar a og b ligg i hjørna av eit stort kvadrat med side a + b. Kva er arealet av det store kvadratet?",
               en: "Four identical right-angled triangles with legs a and b lie in the corners of a large square with side a + b. What is the area of the large square?"
             },
-            svg: () => exFig(figProof(3, 4, 1), L("Fire trekanter i hjørnene av et kvadrat med side a pluss b", "Fire trekantar i hjørna av eit kvadrat med side a pluss b", "Four triangles in the corners of a square with side a plus b")),
+            svg: () => exFig(figProof(3, 4, 1, false, true), L("Fire trekanter i hjørnene av et kvadrat med side a pluss b", "Fire trekantar i hjørna av eit kvadrat med side a pluss b", "Four triangles in the corners of a square with side a plus b")),
             options: {
               nb: ["a² + b²", "(a + b)²", "2 · (a + b)", "4 · a · b"],
               nn: ["a² + b²", "(a + b)²", "2 · (a + b)", "4 · a · b"],
@@ -2067,7 +2072,7 @@ const LEVELS = [
               nn: "Det store kvadratet er sett saman av fire like rettvinkla trekantar med katetar a og b, og ein firkant i midten med fire sider som alle er c. α og β er dei to spisse vinklane i trekantane. Kvifor er vinkelen i hjørnet av firkanten òg 90°?",
               en: "The large square is made of four identical right-angled triangles with legs a and b, and a shape in the middle with four sides that are all c. α and β are the two acute angles of the triangles. Why is the angle at the corner of the middle shape also 90°?"
             },
-            svg: () => exFig(figProof(3, 4, 1, true), L("Vinklene alfa og beta ved et hjørne av firkanten i midten", "Vinklane alfa og beta ved eit hjørne av firkanten i midten", "The angles alpha and beta at a corner of the shape in the middle")),
+            svg: () => exFig(figProof(3, 4, 1, true, true), L("Vinklene alfa og beta ved et hjørne av firkanten i midten", "Vinklane alfa og beta ved eit hjørne av firkanten i midten", "The angles alpha and beta at a corner of the shape in the middle")),
             options: {
               nb: ["Fordi den ser rett ut på tegningen", "Fordi α + β = 90°, og langs en rett linje er det 180°", "Fordi alle firkanter har rette vinkler", "Fordi c er den lengste siden"],
               nn: ["Fordi han ser rett ut på teikninga", "Fordi α + β = 90°, og langs ei rett line er det 180°", "Fordi alle firkantar har rette vinklar", "Fordi c er den lengste sida"],
