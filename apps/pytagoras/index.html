@@ -24,6 +24,7 @@
   --l1: #2e8545;
   --l2: #c28a12;
   --l3: #b0306a;
+  --l4: #2f7f95;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -44,6 +45,7 @@
     --l1: #67c07e;
     --l2: #e5b54a;
     --l3: #ec74ad;
+    --l4: #5fb3c9;
   }
 }
 * { box-sizing: border-box; }
@@ -173,6 +175,38 @@ button.btn:disabled { opacity: .45; cursor: default; }
 .summary .mark.r { color: var(--ok); }
 .summary .mark.w { color: var(--bad); }
 .back { color: var(--accent); text-decoration: none; font-size: .95rem; }
+/* Utforsk beviset: figures in units, so strokes keep their pixel width. */
+.ex * { vector-effect: non-scaling-stroke; }
+.ex text { font-size: var(--fs); }
+.ex.drag { touch-action: none; user-select: none; }
+.ex .side { stroke-width: 3; }
+.ex .side.dash { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 6 5; }
+.ex .ugrid { stroke: var(--edge); stroke-width: 1; }
+.ex .fill-leg { fill: var(--leg); fill-opacity: .2; stroke: none; }
+.ex .fill-copy { fill: var(--muted); fill-opacity: .14; stroke: none; }
+.ex .fill-tri { fill: var(--panel); stroke: none; }
+.ex .sq-leg { fill: var(--leg); fill-opacity: .1; stroke: var(--leg); stroke-width: 2; }
+.ex .sq-hyp { fill: var(--hyp); fill-opacity: .12; stroke: var(--hyp); stroke-width: 2; }
+.ex .outer { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+.ex .area { font-weight: 700; fill: var(--text); }
+.ex .area.muted { fill: var(--muted); }
+.ex .caption { font-weight: 400; fill: var(--muted); }
+.ex .tri { transition: transform .9s ease-in-out; }
+.arr2 .tri { transform: translate(var(--dx), var(--dy)); }
+.ex .l1, .ex .l2 { transition: opacity .5s; }
+.ex .l2, .arr2 .l1 { opacity: 0; }
+.arr2 .l2 { opacity: 1; }
+.ex .handle { fill: var(--accent); stroke: var(--panel); stroke-width: 3; cursor: grab; }
+.ex .handle:hover, .ex .handle:focus { stroke: var(--text); outline: none; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 0; }
+.tab {
+  font: inherit; font-weight: 600; font-size: .95rem; cursor: pointer;
+  padding: 8px 14px; border-radius: 99px;
+  border: 2px solid var(--edge); background: var(--panel); color: var(--text);
+}
+.tab[aria-selected="true"] { border-color: var(--l4); background: var(--l4); color: #fff; }
+.readout { font: 600 1.25rem/1.3 Georgia, "Times New Roman", serif; text-align: center; margin: 4px 0 8px; }
+.set.explore { border-style: dashed; }
 </style>
 </head>
 <body>
@@ -614,6 +648,127 @@ function cube() {
     <text x="148" y="201" class="lbl-leg">f</text>
     <text x="236" y="80" text-anchor="end" class="lbl-hyp">r</text>
   </svg>`;
+}
+
+// ---------- Utforsk beviset: figurer ----------
+// Units with y up; pt() turns a point into SVG coordinates.
+
+function r3(n) { return Math.round(n * 1000) / 1000; }
+function pt(p) { return `${r3(p[0])},${r3(-p[1])}`; }
+function poly(ps, cls) { return `<polygon class="${cls}" points="${ps.map(pt).join(" ")}" />`; }
+function seg(p, q, cls) {
+  return `<line class="${cls}" x1="${r3(p[0])}" y1="${r3(-p[1])}" x2="${r3(q[0])}" y2="${r3(-q[1])}" />`;
+}
+function txt(p, s, cls = "", anchor = "middle") {
+  return `<text class="${cls}" x="${r3(p[0])}" y="${r3(-p[1])}" text-anchor="${anchor}" dominant-baseline="middle">${s}</text>`;
+}
+function unitGrid(x0, y0, x1, y1) {
+  let g = "";
+  for (let x = x0 + 1; x < x1; x++) g += seg([x, y0], [x, y1], "ugrid");
+  for (let y = y0 + 1; y < y1; y++) g += seg([x0, y], [x1, y], "ugrid");
+  return g;
+}
+function rmark(p, u, v, s) {
+  const a = [p[0] + u[0] * s, p[1] + u[1] * s], c = [p[0] + v[0] * s, p[1] + v[1] * s];
+  const b = [a[0] + v[0] * s, a[1] + v[1] * s];
+  return `<path class="thin" d="M${pt(a)} L${pt(b)} L${pt(c)}" />`;
+}
+function cText(a, b) {
+  const c = Math.hypot(a, b);
+  return Number.isInteger(c) ? `c = ${c}` : `c ≈ ${fmt(Math.round(c * 10) / 10)}`;
+}
+
+// Inngang 1: the triangle and a copy turned round fill the rectangle a × b.
+function figHalf(a, b) {
+  const O = [0, 0], B = [b, 0], A = [0, a], D = [b, a];
+  const half = fmt(a * b / 2);
+  const l = Math.hypot(b, a), n = [b / l, a / l];
+  return {
+    body: poly([B, D, A], "fill-copy") + poly([O, B, A], "fill-leg") + unitGrid(0, 0, b, a) +
+      seg(B, D, "side dash") + seg(D, A, "side dash") +
+      seg(O, B, "side leg") + seg(O, A, "side leg") + seg(B, A, "side hyp") +
+      rmark(O, [1, 0], [0, 1], 0.4) +
+      txt([b / 3, a / 3], half, "area") + txt([2 * b / 3, 2 * a / 3], half, "area muted") +
+      txt([b - b / 4 + n[0] * 0.45, a / 4 + n[1] * 0.45], "c", "lbl-hyp") +
+      txt([b / 2, -0.55], `b = ${b}`, "lbl-leg") + txt([-0.35, a / 2], `a = ${a}`, "lbl-leg", "end"),
+    pts: [[-1.9, -1], [b + 0.4, a + 0.4]],
+    origin: [0, 0]
+  };
+}
+
+// Inngang 2: a square on each side. With a = b the diagonals show halves of squares.
+function figSquares(a, b) {
+  const O = [0, 0], B = [b, 0], A = [0, a], Bc = [b + a, b], Ac = [a, a + b];
+  const meno = a === b;
+  return {
+    body: poly([O, B, [b, -b], [0, -b]], "sq-leg") + unitGrid(0, -b, b, 0) +
+      poly([O, A, [-a, a], [-a, 0]], "sq-leg") + unitGrid(-a, 0, 0, a) +
+      poly([B, A, Ac, Bc], "sq-hyp") +
+      (meno ? seg(B, [0, -b], "side dash") + seg(A, [-a, 0], "side dash") +
+        seg(B, Ac, "side dash") + seg(A, Bc, "side dash") : "") +
+      poly([O, B, A], "fill-tri") +
+      seg(O, B, "side leg") + seg(O, A, "side leg") + seg(B, A, "side hyp") +
+      rmark(O, [1, 0], [0, 1], 0.4) +
+      // With a = b the labels move off the diagonals, into one triangle each.
+      txt(meno ? [0.7 * b, -0.7 * b] : [b / 2, -b / 2], `b² = ${b * b}`, "area") +
+      txt(meno ? [-0.7 * a, 0.7 * a] : [-a / 2, a / 2], `a² = ${a * a}`, "area") +
+      txt(meno ? [a + b / 4 + a / 4, b + a / 4 + b / 4] : [(a + b) / 2, (a + b) / 2], `c² = ${a * a + b * b}`, "area"),
+    pts: [[-a - 0.4, -b - 0.4], [a + b + 0.4, a + b + 0.4]],
+    origin: [0, 0]
+  };
+}
+
+// Inngang 3: four triangles in a square with side a + b. In place 1 the
+// triangles sit in the corners and c² is left; in place 2 they make two
+// rectangles a × b and a² + b² is left. Each triangle only moves, it never turns.
+function figProof(a, b, place = 1, angles = false) {
+  const s = a + b;
+  const turn = k => p => { let [x, y] = p; for (let i = 0; i < k; i++) [x, y] = [-y, x]; return [x, y]; };
+  const at1 = [[0, 0], [s, 0], [s, s], [0, s]], at2 = [[0, b], [s, 0], [b, s], [b, b]];
+  const tris = at1.map((p0, k) => {
+    const P = [[0, 0], [b, 0], [0, a]].map(turn(k)).map(q => [q[0] + p0[0], q[1] + p0[1]]);
+    const dx = at2[k][0] - p0[0], dy = at2[k][1] - p0[1];
+    return `<g class="tri" style="--dx:${dx}px;--dy:${-dy}px">` + poly(P, "fill-leg") +
+      seg(P[0], P[1], "side leg") + seg(P[0], P[2], "side leg") + seg(P[1], P[2], "side hyp") +
+      (k === 0 ? "<!--handles-->" : "") + "</g>";
+  });
+  // The triangle with the handles goes last, so no other triangle covers them.
+  const triangles = tris.slice(1).join("") + tris[0];
+  const ang = angles ? txt([b - 1.05, 0.45], "α", "lbl-leg") + txt([b + 1, 0.45], "β", "lbl-leg") +
+    txt([b, 1.15], "?", "lbl-unk") : "";
+  return {
+    body: poly([[0, 0], [s, 0], [s, s], [0, s]], "outer") + triangles +
+      txt([s / 2, s / 2], `c² = ${a * a + b * b}`, "area l1") +
+      txt([b / 2, b / 2], `b² = ${b * b}`, "area l2") + txt([b + a / 2, b + a / 2], `a² = ${a * a}`, "area l2") + ang,
+    pts: [[-0.3, -0.3], [s + 0.3, s + 0.3]],
+    cls: place === 2 ? "arr2" : "",
+    origin: place === 2 ? [0, b] : [0, 0]
+  };
+}
+
+// Both places side by side, for the last question.
+function figBoth(a, b) {
+  const s = a + b, gap = 1.6;
+  return {
+    body: figProof(a, b, 1).body + `<g class="arr2" transform="translate(${s + gap},0)">${figProof(a, b, 2).body}</g>` +
+      txt([s / 2, -0.8], "Plassering 1", "caption") + txt([s + gap + s / 2, -0.8], "Plassering 2", "caption"),
+    pts: [[-0.3, -1.3], [2 * s + gap + 0.3, s + 0.3]]
+  };
+}
+
+function fitBox(pts, pad) {
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad;
+  const y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
+  return [x0, -y1, x1 - x0, y1 - y0];
+}
+
+function fontFor(vb) { return Math.max(vb[2], vb[3]) / 22; }
+
+// A figure for a question: no handles, fitted to its content.
+function exFig(f, label) {
+  const vb = fitBox(f.pts, 0.5);
+  return `<svg xmlns="${NS}" class="ex ${f.cls || ""}" viewBox="${vb.map(r3).join(" ")}" style="--fs:${r3(fontFor(vb))}px" role="img" aria-label="${label}">${f.body}</svg>`;
 }
 
 // ---------- Spørsmålene ----------
@@ -1073,6 +1228,67 @@ const LEVELS = [
 
       }
     ]
+  },
+  {
+    name: "Utfordring", tag: "Hvorfor stemmer det?", color: "var(--l4)", explore: true,
+    intro: "For deg som vil forstå hvorfor setningen stemmer, fra 8. trinn. Utforsk trekanten først, og ta så oppgavene.",
+    sets: [
+      {
+        name: "Beviset",
+        about: "Fra eksempler til bevis: halve rektangler, kvadratene på sidene og fire trekanter som flyttes.",
+        questions: [
+          {
+            type: "tf",
+            text: "3² + 4² = 5², 6² + 8² = 10² og 5² + 12² = 13². Påstand: Da har vi bevist at a² + b² = c² gjelder i alle rettvinklede trekanter.",
+            svg: () => exFig(figSquares(3, 4), "Kvadratene på sidene i en trekant med kateter 3 og 4"),
+            answer: false,
+            hint: "Hvor mange rettvinklede trekanter finnes det? Kan vi prøve alle?",
+            explain: "Usant. Eksemplene viser at setningen stemmer for trekantene vi har prøvd. Men det finnes uendelig mange rettvinklede trekanter. Et bevis viser at den stemmer for alle, uten å prøve hver enkelt."
+          },
+          {
+            type: "mc",
+            text: "En rettvinklet trekant med kateter a og b er halvparten av et rektangel. Hva er arealet av trekanten?",
+            svg: () => exFig(figHalf(3, 4), "Trekanten og en kopi snudd rundt fyller et rektangel 4 ganger 3"),
+            options: ["a · b", "a · b / 2", "(a + b) / 2", "a² + b²"],
+            answer: 1,
+            hint: "Trekanten og en kopi snudd rundt fyller rektangelet. Rektangelet har areal a · b.",
+            explain: "Rektangelet har areal <span class=\"calc\">a · b</span>, og trekanten er halvparten: <span class=\"calc\">a · b / 2</span>. Med a = 3 og b = 4 er det <span class=\"calc\">12 / 2 = 6</span> ruter."
+          },
+          {
+            type: "mc",
+            text: "Fire like trekanter ligger i hjørnene av et stort kvadrat med side a + b. Hva er arealet av det store kvadratet?",
+            svg: () => exFig(figProof(3, 4, 1), "Fire trekanter i hjørnene av et kvadrat med side a pluss b"),
+            options: ["a² + b²", "(a + b)²", "2 · (a + b)", "4 · a · b"],
+            answer: 1,
+            hint: "Arealet av et kvadrat er side · side.",
+            explain: "Siden er a + b, så arealet er <span class=\"calc\">(a + b)²</span>. Det er ikke det samme som a² + b², for <span class=\"calc\">(a + b)² = a² + 2ab + b²</span>."
+          },
+          {
+            type: "mc",
+            text: "Firkanten i midten har fire sider som alle er c. Hvorfor er vinkelen i hjørnet av den også 90°?",
+            svg: () => exFig(figProof(3, 4, 1, true), "Vinklene alfa og beta ved et hjørne av firkanten i midten"),
+            options: [
+              "Fordi den ser rett ut på tegningen",
+              "Fordi α + β = 90°, og langs en rett linje er det 180°",
+              "Fordi alle firkanter har rette vinkler",
+              "Fordi c er den lengste siden"
+            ],
+            answer: 1,
+            hint: "De tre vinklene ved punktet ligger langs en rett linje. Hva er de to spisse vinklene i en rettvinklet trekant til sammen?",
+            explain: "Vinklene i en trekant er til sammen 180°. Den rette vinkelen tar 90°, så <span class=\"calc\">α + β = 90°</span>. Langs siden av det store kvadratet er det 180°, så vinkelen som er igjen, er <span class=\"calc\">180° − 90° = 90°</span>. Firkanten i midten er et kvadrat med areal c²."
+          },
+          {
+            type: "multi",
+            text: "De fire trekantene flyttes, som i figuren. Hva er igjen når du tar bort trekantene fra hvert av de to like store kvadratene? Velg alle som passer.",
+            svg: () => exFig(figBoth(3, 4), "De fire trekantene i to plasseringer i like store kvadrater"),
+            options: ["c² i plassering 1", "a² + b² i plassering 2", "Like mye i begge", "Mer i plassering 1 enn i plassering 2"],
+            answer: [0, 1, 2],
+            hint: "Begge store kvadratene har side a + b, og de fire trekantene er de samme.",
+            explain: "I plassering 1 er det tomme feltet et kvadrat, <span class=\"calc\">c²</span>. I plassering 2 er det to kvadrater, <span class=\"calc\">a² + b²</span>, og trekantene danner to rektangler a × b. Vi tok bort det samme fra like store kvadrater, så det som er igjen, er like stort: <b>a² + b² = c²</b>. Med algebra: <span class=\"calc\">(a + b)² = c² + 4 · ab/2</span> gir <span class=\"calc\">a² + 2ab + b² = c² + 2ab</span>, altså <span class=\"calc\">a² + b² = c²</span>."
+          }
+        ]
+      }
+    ]
   }
 ];
 
@@ -1142,10 +1358,10 @@ function home() {
   state = null;
   const b = best();
   const WORDS = ["null", "ett", "to", "tre", "fire", "fem", "seks", "sju", "åtte", "ni", "ti"];
-  const total = LEVELS.reduce((n, l) => n + l.sets.length, 0);
+  const total = LEVELS.filter(l => !l.explore).reduce((n, l) => n + l.sets.length, 0);
   app.replaceChildren(el(`
     <h1>Pytagoras-quiz</h1>
-    <p class="muted">Matematikk for 9. trinn. Tre nivåer og ${WORDS[total] || total} oppgavesett med fem oppgaver i hvert.</p>
+    <p class="muted">Matematikk for 9. trinn. Tre nivåer og ${WORDS[total] || total} oppgavesett med fem oppgaver i hvert, og en utfordring: hvorfor stemmer setningen?</p>
     <div class="card">
       <p>I en rettvinklet trekant er de to korteste sidene <b style="color:var(--leg)">katetene</b>,
       og den lengste er <b style="color:var(--hyp)">hypotenusen</b>.</p>
@@ -1162,6 +1378,12 @@ function home() {
           </div>
           <p class="muted">${l.intro}</p>
           <div class="sets">
+            ${l.explore ? `<button class="set explore" data-explore>
+                <span class="set-no">Interaktiv</span>
+                <b>Utforsk beviset</b>
+                <span class="muted">Dra i trekanten. Halvt rektangel, kvadratene på sidene og beviset.</span>
+                <span class="best">Uten poeng</span>
+              </button>` : ""}
             ${l.sets.map((s, j) => {
               const score = b[bestKey(i, j)];
               return `<button class="set" data-level="${i}" data-set="${j}">
@@ -1175,8 +1397,9 @@ function home() {
         </section>`).join("")}
     </div>
   `));
-  app.querySelectorAll(".set").forEach(btn =>
+  app.querySelectorAll(".set[data-level]").forEach(btn =>
     btn.addEventListener("click", () => start(Number(btn.dataset.level), Number(btn.dataset.set))));
+  app.querySelector(".set[data-explore]")?.addEventListener("click", explore);
 }
 
 function start(level, set) {
@@ -1351,6 +1574,184 @@ function results() {
   homeLink();
   app.querySelector("#again").addEventListener("click", () => start(level, set));
   if (next) app.querySelector("#next").addEventListener("click", () => start(...next));
+}
+
+// ---------- Utforsk beviset ----------
+
+const MIN_SIDE = 1, MAX_SIDE = 8;
+const ex = { a: 3, b: 4, tab: 0, place: 1, vb: null, origin: [0, 0], drag: null };
+
+const EX_TABS = [
+  {
+    name: "Halvt rektangel",
+    readout: ({ a, b }) => `a · b / 2 = ${a} · ${b} / 2 = ${fmt(a * b / 2)}`,
+    text: ({ a, b }) => `<p>Trekanten og en kopi snudd rundt fyller et rektangel på
+      <span class="calc">a · b = ${a * b}</span> ruter. Trekanten er halvparten:
+      <span class="calc">a · b / 2 = ${fmt(a * b / 2)}</span>. Diagonalen i rektangelet er hypotenusen c.</p>` +
+      (a === b
+        ? `<p><b>Nå er a = b.</b> Rektangelet er et kvadrat, og trekanten er et halvt kvadrat.
+          Se hva det betyr for kvadratene i steg 2.</p>`
+        : `<p>Dra trekanten til a = b, så blir rektangelet et kvadrat og trekanten et halvt kvadrat.</p>`)
+  },
+  {
+    name: "Kvadratene på sidene",
+    readout: ({ a, b }) => `a² + b² = ${a * a} + ${b * b} = ${a * a + b * b} = c²`,
+    text: ({ a, b }) => `<p>Kvadratene på de to katetene har til sammen like stort areal som kvadratet på
+      hypotenusen. Tell rutene, og dra trekanten: det stemmer hver gang. Her er
+      <span class="calc">${cText(a, b)}</span>.</p>` +
+      (a === b
+        ? `<p><b>Nå er a = b.</b> Diagonalene deler kvadratene i trekanter som er halve kvadrater, like
+          store som trekanten din: to i hvert lite kvadrat og fire i det store. <span class="calc">2 + 2 = 4</span>.</p>`
+        : `<p>Trykk «a = b» for å se kvadratene delt i halve kvadrater.</p>`) +
+      `<p class="muted">Men å prøve mange trekanter er ikke et bevis. Steg 3 viser hvorfor det alltid stemmer.</p>`
+  },
+  {
+    name: "Beviset: flytt trekantene",
+    readout: ({ a, b, place }) => place === 1
+      ? `(a + b)² = 4 · ab/2 + c²: ${(a + b) ** 2} = 4 · ${fmt(a * b / 2)} + ${a * a + b * b}`
+      : `(a + b)² = 4 · ab/2 + a² + b²: ${(a + b) ** 2} = 4 · ${fmt(a * b / 2)} + ${a * a} + ${b * b}`,
+    text: ({ a, b, place }) => (place === 1
+      ? `<p><b>Plassering 1.</b> Det store kvadratet har side <span class="calc">a + b = ${a + b}</span>. Fire like
+        trekanter ligger i hjørnene. Det tomme feltet i midten er et kvadrat med side c, så arealet er
+        <span class="calc">c² = ${a * a + b * b}</span>.</p>`
+      : `<p><b>Plassering 2.</b> De samme fire trekantene, bare flyttet. To og to danner de et rektangel
+        a × b: halve rektangler, som i steg 1. Det tomme er nå to kvadrater:
+        <span class="calc">a² + b² = ${a * a} + ${b * b}</span>.</p>`) +
+      `<p>Begge store kvadratene er like store, og de fire trekantene er de samme. Da må det tomme være like
+      stort i begge: <b>a² + b² = c²</b>. Det gjelder uansett hvordan du drar trekanten.</p>`
+  }
+];
+
+function exFigure() {
+  const { a, b, tab, place } = ex;
+  return tab === 0 ? figHalf(a, b) : tab === 1 ? figSquares(a, b) : figProof(a, b, place);
+}
+
+function exHandles(o, r) {
+  const h = (id, p, name, v) => `<circle class="handle" data-h="${id}" tabindex="0" role="slider"
+    aria-label="Kateten ${name}" aria-valuemin="${MIN_SIDE}" aria-valuemax="${MAX_SIDE}" aria-valuenow="${v}"
+    cx="${r3(p[0])}" cy="${r3(-p[1])}" r="${r3(r)}" />`;
+  return h("b", [o[0] + ex.b, o[1]], "b", ex.b) + h("a", [o[0], o[1] + ex.a], "a", ex.a);
+}
+
+// While dragging, the view only grows, so the figure does not jump under the pointer.
+function exRender(dragging = false) {
+  const svg = app.querySelector("#exfig");
+  const f = exFigure();
+  let vb = fitBox(f.pts, 0.6);
+  if (dragging && ex.vb) {
+    const x0 = Math.min(vb[0], ex.vb[0]), y0 = Math.min(vb[1], ex.vb[1]);
+    const x1 = Math.max(vb[0] + vb[2], ex.vb[0] + ex.vb[2]), y1 = Math.max(vb[1] + vb[3], ex.vb[1] + ex.vb[3]);
+    vb = [x0, y0, x1 - x0, y1 - y0];
+  }
+  ex.vb = vb;
+  ex.origin = f.origin;
+  const fs = fontFor(vb);
+  svg.setAttribute("viewBox", vb.map(r3).join(" "));
+  svg.style.setProperty("--fs", `${r3(fs)}px`);
+  svg.classList.toggle("arr2", ex.tab === 2 && ex.place === 2);
+  // In the proof the handles ride on the first triangle, so they move with it.
+  const handles = exHandles(ex.tab === 2 ? [0, 0] : f.origin, fs * 0.55);
+  svg.innerHTML = f.body.includes("<!--handles-->") ? f.body.replace("<!--handles-->", handles) : f.body + handles;
+  const t = EX_TABS[ex.tab];
+  app.querySelector("#readout").textContent = t.readout(ex);
+  app.querySelector("#extext").innerHTML = t.text(ex);
+}
+
+function exSet(changes) {
+  Object.assign(ex, changes);
+  exRender();
+}
+
+function exButtons() {
+  const box = app.querySelector("#exbtns");
+  const moveLabel = ex.place === 1 ? "Flytt trekantene" : "Flytt dem tilbake";
+  box.replaceChildren(el(`
+    ${ex.tab === 2 ? `<button class="btn" data-act="move">${moveLabel}</button>` : ""}
+    <button class="btn ghost" data-act="equal">a = b</button>
+    <button class="btn ghost" data-act="345">a = 3, b = 4</button>
+  `));
+  box.querySelectorAll("button").forEach(btn => btn.addEventListener("click", () => {
+    const act = btn.dataset.act;
+    if (act === "equal") exSet({ b: ex.a });
+    if (act === "345") exSet({ a: 3, b: 4 });
+    if (act === "move") {
+      ex.place = 3 - ex.place;
+      app.querySelector("#exfig").classList.toggle("arr2", ex.place === 2);
+      const t = EX_TABS[2];
+      app.querySelector("#readout").textContent = t.readout(ex);
+      app.querySelector("#extext").innerHTML = t.text(ex);
+      exButtons();
+    }
+  }));
+}
+
+function exTab(i) {
+  ex.tab = i;
+  ex.vb = null;
+  app.querySelectorAll(".tab").forEach((t, j) => t.setAttribute("aria-selected", String(j === i)));
+  exButtons();
+  exRender();
+}
+
+function explore() {
+  state = null;
+  const challenge = LEVELS.findIndex(l => l.explore);
+  app.replaceChildren(el(`
+    <a class="back" href="#" data-home>← Alle oppgavesett</a>
+    <h1 style="margin-top:8px">Utforsk beviset</h1>
+    <p class="muted">Dra i de blå punktene for å endre katetene a og b. Piltastene virker også når et punkt er valgt.
+    Tre innganger til det samme: trekanten som et halvt rektangel, kvadratene på sidene, og beviset der begge møtes.</p>
+    <div class="tabs" role="tablist">
+      ${EX_TABS.map((t, i) => `<button class="tab" role="tab" data-tab="${i}">${i + 1}. ${t.name}</button>`).join("")}
+    </div>
+    <div class="card">
+      <figure><svg id="exfig" class="ex drag" xmlns="${NS}" role="img" aria-label="Rettvinklet trekant du kan dra i"></svg></figure>
+      <p class="readout" id="readout"></p>
+      <div class="actions" id="exbtns" style="justify-content:center"></div>
+      <div id="extext" style="margin-top:12px"></div>
+    </div>
+    <div class="actions"><button class="btn" id="totest">Ta oppgavene om beviset →</button></div>
+  `));
+  homeLink();
+  app.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => exTab(Number(t.dataset.tab))));
+  app.querySelector("#totest").addEventListener("click", () => start(challenge, 0));
+
+  const svg = app.querySelector("#exfig");
+  const toUnits = e => {
+    const p = svg.createSVGPoint();
+    p.x = e.clientX; p.y = e.clientY;
+    const q = p.matrixTransform(svg.getScreenCTM().inverse());
+    return [q.x, -q.y];
+  };
+  const clamp = v => Math.min(MAX_SIDE, Math.max(MIN_SIDE, Math.round(v)));
+  svg.addEventListener("pointerdown", e => {
+    const h = e.target.closest(".handle");
+    if (!h) return;
+    ex.drag = h.dataset.h;
+    svg.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  svg.addEventListener("pointermove", e => {
+    if (!ex.drag) return;
+    const [x, y] = toUnits(e);
+    const v = clamp(ex.drag === "b" ? x - ex.origin[0] : y - ex.origin[1]);
+    if (v !== ex[ex.drag]) { ex[ex.drag] = v; exRender(true); }
+  });
+  const end = () => { if (ex.drag) { ex.drag = null; exRender(); } };
+  svg.addEventListener("pointerup", end);
+  svg.addEventListener("pointercancel", end);
+  svg.addEventListener("keydown", e => {
+    const h = e.target.closest(".handle");
+    if (!h) return;
+    const step = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const id = h.dataset.h;
+    exSet({ [id]: clamp(ex[id] + step) });
+    svg.querySelector(`.handle[data-h="${id}"]`).focus();
+  });
+  exTab(ex.tab);
 }
 
 home();
