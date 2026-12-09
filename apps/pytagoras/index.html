@@ -107,6 +107,20 @@ p { margin: 0 0 12px; }
 .dots .wrong { background: var(--bad); border-color: var(--bad); }
 .type { font-size: .85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
 .q { font-size: 1.15rem; font-weight: 600; }
+.eqs { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 0; font-weight: 400; }
+.eqs .calc { font-size: 1.15rem; }
+.summary .eqs { display: inline; }
+.summary .eqs .calc { font-size: inherit; }
+.summary .eqs .calc + .calc::before { content: ", "; }
+.claim {
+  font-size: 1.1rem; font-weight: 600; margin: 10px 0 8px;
+  padding: 8px 14px; border-left: 4px solid var(--accent); border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+}
+.claim-label {
+  display: block; font-size: .75rem; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px;
+}
 figure { margin: 12px 0; text-align: center; }
 figure svg { width: 100%; max-width: 420px; height: auto; }
 .qgrid figure svg { max-height: 40vh; }
@@ -1972,9 +1986,9 @@ const LEVELS = [
           {
             type: "tf",
             text: {
-              nb: "3² + 4² = 5², 6² + 8² = 10² og 5² + 12² = 13². Påstand: Da har vi bevist at a² + b² = c² gjelder i alle rettvinklede trekanter.",
-              nn: "3² + 4² = 5², 6² + 8² = 10² og 5² + 12² = 13². Påstand: Då har vi bevist at a² + b² = c² gjeld i alle rettvinkla trekantar.",
-              en: "3² + 4² = 5², 6² + 8² = 10² and 5² + 12² = 13². Statement: So we have proved that a² + b² = c² holds in every right-angled triangle."
+              nb: "Vi har sjekket tre rettvinklede trekanter:<span class=\"eqs\"><span class=\"calc\">3² + 4² = 5²</span><span class=\"calc\">6² + 8² = 10²</span><span class=\"calc\">5² + 12² = 13²</span></span>Påstand: Da har vi bevist at a² + b² = c² gjelder i alle rettvinklede trekanter.",
+              nn: "Vi har sjekka tre rettvinkla trekantar:<span class=\"eqs\"><span class=\"calc\">3² + 4² = 5²</span><span class=\"calc\">6² + 8² = 10²</span><span class=\"calc\">5² + 12² = 13²</span></span>Påstand: Då har vi bevist at a² + b² = c² gjeld i alle rettvinkla trekantar.",
+              en: "We have checked three right-angled triangles:<span class=\"eqs\"><span class=\"calc\">3² + 4² = 5²</span><span class=\"calc\">6² + 8² = 10²</span><span class=\"calc\">5² + 12² = 13²</span></span>Statement: So we have proved that a² + b² = c² holds in every right-angled triangle."
             },
             svg: () => exFig(figSquares(3, 4), L("Kvadratene på sidene i en trekant med kateter 3 og 4", "Kvadrata på sidene i ein trekant med katetar 3 og 4", "The squares on the sides of a triangle with legs 3 and 4")),
             answer: false,
@@ -2376,6 +2390,16 @@ function home() {
   app.querySelector("[data-why]").addEventListener("click", () => explore());
 }
 
+// A question's text; in a true-or-false question the statement after
+// "Påstand:" or "Statement:" goes in a box of its own, with its label above.
+function questionText(q) {
+  const text = tx(q.text);
+  const m = text.match(/^(.*?)(Påstand|Statement):\s*(.*)$/s);
+  if (!m) return `<p class="q">${text}</p>`;
+  return (m[1].trim() ? `<p class="q">${m[1].trim()}</p>` : "") +
+    `<p class="claim"><span class="claim-label">${m[2]}</span>${m[3]}</p>`;
+}
+
 function start(level, set) {
   state = { level, set, i: 0, results: [] };
   show();
@@ -2401,7 +2425,7 @@ function show() {
       <div class="qgrid ${q.svg ? "has-fig" : ""}">
         <div class="qhead">
           <div class="type">${ui("types")[q.type]}</div>
-          <p class="q">${tx(q.text)}</p>
+          ${questionText(q)}
         </div>
         ${q.svg ? `<figure>${q.svg()}</figure>` : ""}
         <div class="qbody">
