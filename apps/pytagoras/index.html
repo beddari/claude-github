@@ -56,6 +56,9 @@ body {
   font: 18px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+/* A question and the explorer use the width, so they fit one screen. */
+main.wide { max-width: 1120px; padding-top: 12px; padding-bottom: 24px; }
+main.wide .card { padding: 16px 20px; margin: 10px 0; }
 h1 { font-size: 1.9rem; margin: 0 0 4px; }
 h2 { font-size: 1.35rem; margin: 0 0 12px; }
 p { margin: 0 0 12px; }
@@ -106,6 +109,35 @@ p { margin: 0 0 12px; }
 .q { font-size: 1.15rem; font-weight: 600; }
 figure { margin: 12px 0; text-align: center; }
 figure svg { width: 100%; max-width: 420px; height: auto; }
+.qgrid figure svg { max-height: 40vh; }
+.qgrid .q { margin-bottom: 8px; }
+.exgrid figure { margin: 0; }
+.exgrid figure svg { max-width: none; max-height: 52vh; }
+.exhead { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.exhead h1 { font-size: 1.5rem; margin: 0; }
+.exhead .tabs { margin: 0; }
+.lede-small { font-size: .9rem; margin: 6px 0 0; }
+/* Figure on the left, the question and its answer on the right. */
+@media (min-width: 900px) {
+  .qgrid.has-fig {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "fig head" "fig body"; grid-template-rows: auto 1fr;
+    column-gap: 28px; align-items: start;
+  }
+  .qgrid.has-fig .qhead { grid-area: head; }
+  .qgrid.has-fig figure { grid-area: fig; margin: 0; align-self: center; }
+  .qgrid.has-fig .qbody { grid-area: body; }
+  .qgrid figure svg { max-width: none; max-height: calc(100vh - 150px); }
+  /* The answer column stays within one screen with its explanation. */
+  main.wide .options { gap: 8px; margin: 8px 0; }
+  main.wide .opt { padding: 7px 12px; }
+  main.wide .actions { margin-top: 10px; }
+  main.wide .feedback, main.wide .hint { margin-top: 10px; padding: 10px 12px; font-size: .95rem; line-height: 1.45; }
+  .exgrid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 28px; align-items: start; }
+  .exgrid figure svg { max-height: calc(100vh - 230px); }
+  .exgrid .readout { text-align: left; }
+  .exgrid #exbtns { justify-content: flex-start !important; }
+}
 svg text { font: 600 17px system-ui, sans-serif; fill: var(--text); }
 svg .leg { stroke: var(--leg); }
 svg .hyp { stroke: var(--hyp); }
@@ -401,14 +433,14 @@ function box() {
   const f = { a: [80, 220], b: [280, 220], c: [280, 160], d: [80, 160] };
   const k = p => [p[0] + dx, p[1] + dy];
   const g = { a: k(f.a), b: k(f.b), c: k(f.c), d: k(f.d) };
-  const L = (p, q, cls) => `<line class="${cls}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" />`;
+  const ln = (p, q, cls) => `<line class="${cls}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" />`;
   return `<svg xmlns="${NS}" viewBox="0 95 380 160" role="img" aria-label="${L(`Eske 12 ganger 4 ganger 3 dm med romdiagonal`, `Eske 12 gonger 4 gonger 3 dm med romdiagonal`, `Box 12 by 4 by 3 dm with its space diagonal`)}">
-    ${L(f.a, g.a, "help")}${L(g.a, g.b, "help")}${L(g.a, g.d, "help")}
-    ${L(f.a, g.b, "help")}
-    ${L(f.a, f.b, "side leg")}${L(f.b, f.c, "side leg")}${L(f.c, f.d, "side leg")}${L(f.d, f.a, "side leg")}
-    ${L(f.b, g.b, "side leg")}${L(f.c, g.c, "side leg")}${L(f.d, g.d, "side leg")}
-    ${L(g.b, g.c, "side leg")}${L(g.c, g.d, "side leg")}
-    ${L(f.a, g.c, "side hyp")}
+    ${ln(f.a, g.a, "help")}${ln(g.a, g.b, "help")}${ln(g.a, g.d, "help")}
+    ${ln(f.a, g.b, "help")}
+    ${ln(f.a, f.b, "side leg")}${ln(f.b, f.c, "side leg")}${ln(f.c, f.d, "side leg")}${ln(f.d, f.a, "side leg")}
+    ${ln(f.b, g.b, "side leg")}${ln(f.c, g.c, "side leg")}${ln(f.d, g.d, "side leg")}
+    ${ln(g.b, g.c, "side leg")}${ln(g.c, g.d, "side leg")}
+    ${ln(f.a, g.c, "side hyp")}
     <text x="180" y="246" text-anchor="middle" class="lbl-leg">12 dm</text>
     <text x="330" y="214" class="lbl-leg">4 dm</text>
     <text x="68" y="196" text-anchor="end" class="lbl-leg">3 dm</text>
@@ -595,15 +627,15 @@ function cone() {
 }
 
 function pyramid() {
-  const L = (p, q, cls) => `<line class="${cls}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" />`;
+  const ln = (p, q, cls) => `<line class="${cls}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" />`;
   const fl = [50, 205], fr = [270, 205], br = [320, 160], bl = [100, 160];
   const top = [185, 30], c = [185, 182.5], m = [160, 205];
   return `<svg xmlns="${NS}" viewBox="0 0 360 234" role="img" aria-label="${L(`Pyramide med kvadratisk grunnflate med side 16 m og høyde 15 m`, `Pyramide med kvadratisk grunnflate med side 16 m og høgd 15 m`, `Pyramid with a square base of side 16 m and a height of 15 m`)}">
-    ${L(fl, bl, "help")}${L(bl, br, "help")}${L(top, bl, "help")}
-    ${L(top, c, "help")}${L(c, m, "help")}
-    ${L(fl, fr, "side leg")}${L(fr, br, "side leg")}
-    ${L(top, fl, "side leg")}${L(top, fr, "side leg")}${L(top, br, "side leg")}
-    ${L(top, m, "side hyp")}
+    ${ln(fl, bl, "help")}${ln(bl, br, "help")}${ln(top, bl, "help")}
+    ${ln(top, c, "help")}${ln(c, m, "help")}
+    ${ln(fl, fr, "side leg")}${ln(fr, br, "side leg")}
+    ${ln(top, fl, "side leg")}${ln(top, fr, "side leg")}${ln(top, br, "side leg")}
+    ${ln(top, m, "side hyp")}
     ${rightMark(c, top, m, 10)}
     <text x="160" y="228" text-anchor="middle" class="lbl-leg">16 m</text>
     <text x="192" y="140" class="lbl-leg">15 m</text>
@@ -658,14 +690,14 @@ function cube() {
   const f = { a: [80, 220], b: [210, 220], c: [210, 90], d: [80, 90] };
   const k = p => [p[0] + dx, p[1] + dy];
   const g = { a: k(f.a), b: k(f.b), c: k(f.c), d: k(f.d) };
-  const L = (p, q, cls, style = "") => `<line class="${cls}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" ${style} />`;
+  const ln = (p, q, cls, style = "") => `<line class="${cls}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" ${style} />`;
   return `<svg xmlns="${NS}" viewBox="0 0 340 250" role="img" aria-label="${L(`Kube med side 1, diagonalen f i bunnflaten og romdiagonalen r`, `Kube med side 1, diagonalen f i botnflata og romdiagonalen r`, `Cube with side 1, the diagonal f of the bottom face and the space diagonal r`)}">
-    ${L(f.a, g.a, "help")}${L(g.a, g.b, "help")}${L(g.a, g.d, "help")}
-    ${L(f.a, f.b, "side leg")}${L(f.b, f.c, "side leg")}${L(f.c, f.d, "side leg")}${L(f.d, f.a, "side leg")}
-    ${L(f.b, g.b, "side leg")}${L(f.c, g.c, "side leg")}${L(f.d, g.d, "side leg")}
-    ${L(g.b, g.c, "side leg")}${L(g.c, g.d, "side leg")}
-    ${L(f.a, g.b, "side leg", 'style="stroke-dasharray:8 6"')}
-    ${L(f.a, g.c, "side hyp")}
+    ${ln(f.a, g.a, "help")}${ln(g.a, g.b, "help")}${ln(g.a, g.d, "help")}
+    ${ln(f.a, f.b, "side leg")}${ln(f.b, f.c, "side leg")}${ln(f.c, f.d, "side leg")}${ln(f.d, f.a, "side leg")}
+    ${ln(f.b, g.b, "side leg")}${ln(f.c, g.c, "side leg")}${ln(f.d, g.d, "side leg")}
+    ${ln(g.b, g.c, "side leg")}${ln(g.c, g.d, "side leg")}
+    ${ln(f.a, g.b, "side leg", 'style="stroke-dasharray:8 6"')}
+    ${ln(f.a, g.c, "side hyp")}
     <text x="145" y="244" text-anchor="middle" class="lbl-leg">1</text>
     <text x="64" y="160" text-anchor="end" class="lbl-leg">1</text>
     <text x="304" y="120" class="lbl-leg">1</text>
@@ -725,7 +757,7 @@ function figHalf(a, b) {
       // A label needs room: below 2 units the readout under the figure has the numbers.
       (Math.min(a, b) >= 2 ? txt([b / 3, a / 3], half, "area") + txt([2 * b / 3, 2 * a / 3], half, "area muted") : "") +
       txt([b - b / 4 + n[0] * 0.45, a / 4 + n[1] * 0.45], "c", "lbl-hyp") +
-      txt([b / 2, -0.8], `b = ${b}`, "lbl-leg") + txt([-0.45, a / 2], `a = ${a}`, "lbl-leg", "end"),
+      txt([b / 2, -0.6], `b = ${b}`, "lbl-leg") + txt([-0.35, a / 2], `a = ${a}`, "lbl-leg", "end"),
     pts: [[-1.9, -1.2], [b + 0.4, a + 0.4]],
     origin: [0, 0]
   };
@@ -2259,8 +2291,8 @@ function el(html) {
 }
 
 function current() {
-  const L = LEVELS[state.level];
-  return { L, S: L.sets[state.set] };
+  const lvl = LEVELS[state.level];
+  return { lvl, S: lvl.sets[state.set] };
 }
 
 // The set after the current one: the next in the level, else the next level's first.
@@ -2271,9 +2303,9 @@ function nextSet(level, set) {
 }
 
 function setLabel(level, set) {
-  const L = LEVELS[level];
-  const many = L.sets.length > 1;
-  return `${tx(L.name)}: ${tx(L.tag)}${many ? ` · ${ui("setNo", set + 1)}: ${tx(L.sets[set].name)}` : ""}`;
+  const lvl = LEVELS[level];
+  const many = lvl.sets.length > 1;
+  return `${tx(lvl.name)}: ${tx(lvl.tag)}${many ? ` · ${ui("setNo", set + 1)}: ${tx(lvl.sets[set].name)}` : ""}`;
 }
 
 function homeLink() {
@@ -2291,6 +2323,7 @@ function langPicker() {
 
 function home() {
   state = null;
+  app.classList.remove("wide");
   const b = best();
   const total = LEVELS.filter(l => !l.explore).reduce((n, l) => n + l.sets.length, 0);
   app.replaceChildren(el(`
@@ -2349,7 +2382,7 @@ function start(level, set) {
 }
 
 function show() {
-  const { L, S } = current();
+  const { lvl, S } = current();
   const q = S.questions[state.i];
   const dots = S.questions.map((_, j) => {
     const r = state.results[j];
@@ -2358,24 +2391,31 @@ function show() {
   }).join("");
 
   app.replaceChildren(el(`
-    <a class="back" href="#" data-home>${ui("back")}</a>
-    <div class="top" style="--lc:${L.color}; margin-top:8px">
+    <div class="top" style="--lc:${lvl.color}">
+      <a class="back" href="#" data-home>${ui("back")}</a>
       <span class="badge">${setLabel(state.level, state.set)}</span>
       <span class="muted">${ui("questionOf", state.i + 1, S.questions.length)}</span>
       <span class="dots" aria-hidden="true">${dots}</span>
     </div>
     <div class="card">
-      <div class="type">${ui("types")[q.type]}</div>
-      <p class="q">${tx(q.text)}</p>
-      ${q.svg ? `<figure>${q.svg()}</figure>` : ""}
-      <div id="answer"></div>
-      <div class="actions">
-        <button class="btn" id="check" disabled>${ui("check")}</button>
-        <button class="btn ghost" id="hintbtn">${ui("showHint")}</button>
+      <div class="qgrid ${q.svg ? "has-fig" : ""}">
+        <div class="qhead">
+          <div class="type">${ui("types")[q.type]}</div>
+          <p class="q">${tx(q.text)}</p>
+        </div>
+        ${q.svg ? `<figure>${q.svg()}</figure>` : ""}
+        <div class="qbody">
+          <div id="answer"></div>
+          <div class="actions">
+            <button class="btn" id="check" disabled>${ui("check")}</button>
+            <button class="btn ghost" id="hintbtn">${ui("showHint")}</button>
+          </div>
+          <div id="out"></div>
+        </div>
       </div>
-      <div id="out"></div>
     </div>
   `));
+  app.classList.add("wide");
   homeLink();
   app.querySelector("#hintbtn").addEventListener("click", e => {
     e.target.disabled = true;
@@ -2487,6 +2527,7 @@ function grade(q, value) {
     explore(q.see, () => { state = saved; onward(); });
   });
 
+  app.querySelector(".feedback").scrollIntoView({ block: "nearest", behavior: "smooth" });
   const actions = app.querySelector(".actions");
   actions.replaceChildren(el(`<button class="btn" id="next">${last ? ui("seeScore") : ui("next")}</button>`));
   const next = actions.querySelector("#next");
@@ -2495,7 +2536,7 @@ function grade(q, value) {
 }
 
 function results() {
-  const { L, S } = current();
+  const { lvl, S } = current();
   const { level, set } = state;
   const score = state.results.filter(Boolean).length;
   saveBest(level, set, score);
@@ -2504,7 +2545,7 @@ function results() {
 
   app.replaceChildren(el(`
     <a class="back" href="#" data-home>${ui("back")}</a>
-    <div class="card" style="--lc:${L.color}">
+    <div class="card" style="--lc:${lvl.color}">
       <span class="badge">${setLabel(level, set)}</span>
       <div class="score">${ui("score", score)}</div>
       <p style="text-align:center">${msg}</p>
@@ -2524,16 +2565,18 @@ function results() {
 
 // ---------- Utforsk beviset ----------
 
-// One fixed canvas of 20 × 20 units with a point at every unit, so a size
-// on the screen is the real size. Step 2 needs a + (a + b) ≤ 20, hence 6.
-const CANVAS = 20, MIN_SIDE = 1, MAX_SIDE = 6;
-// Where each step puts the right angle of the triangle on the canvas.
-const CANVAS_AT = [[7, 7], [7, 7], [4, 4]];
+// A fixed canvas for each step, with a point at every unit, so a size on
+// the screen is the real size. Step 2 needs a + (a + b) ≤ 20, hence 6.
+// Step 1 only needs 6 × 6, so it is drawn closer: 10 × 10.
+const MIN_SIDE = 1, MAX_SIDE = 6;
+const CANVAS = [10, 20, 20];
+// Where each step puts the right angle of the triangle on its canvas.
+const CANVAS_AT = [[3, 3], [7, 7], [4, 4]];
 const ex = { a: 3, b: 4, tab: 0, place: 1, origin: [0, 0], drag: null };
 
-function canvasMesh() {
+function canvasMesh(n) {
   let g = "";
-  for (let x = 0; x <= CANVAS; x++) for (let y = 0; y <= CANVAS; y++) g += `<circle class="mesh" cx="${x}" cy="${-y}" r="0.07" />`;
+  for (let x = 0; x <= n; x++) for (let y = 0; y <= n; y++) g += `<circle class="mesh" cx="${x}" cy="${-y}" r="${n / 280}" />`;
   return g;
 }
 const calc = s => `<span class="calc">${s}</span>`;
@@ -2620,14 +2663,14 @@ function exRender() {
   const f = exFigure();
   const at = CANVAS_AT[ex.tab];
   ex.origin = [at[0] + f.origin[0], at[1] + f.origin[1]];
-  const fs = fontFor([0, 0, CANVAS, CANVAS]);
-  svg.setAttribute("viewBox", `-0.5 ${-CANVAS - 0.5} ${CANVAS + 1} ${CANVAS + 1}`);
+  const n = CANVAS[ex.tab], fs = fontFor([0, 0, n, n]), pad = n / 40;
+  svg.setAttribute("viewBox", `${-pad} ${-n - pad} ${n + 2 * pad} ${n + 2 * pad}`);
   svg.style.setProperty("--fs", `${r3(fs)}px`);
   svg.classList.toggle("arr2", ex.tab === 2 && ex.place === 2);
   // In the proof the handles ride on the first triangle, so they move with it.
   const handles = exHandles(ex.tab === 2 ? [0, 0] : f.origin, fs * 0.55);
   const body = f.body.includes("<!--handles-->") ? f.body.replace("<!--handles-->", handles) : f.body + handles;
-  svg.innerHTML = canvasMesh() + `<g transform="translate(${at[0]},${-at[1]})">${body}</g>`;
+  svg.innerHTML = canvasMesh(n) + `<g transform="translate(${at[0]},${-at[1]})">${body}</g>`;
   exText();
 }
 
@@ -2675,19 +2718,24 @@ function explore(tab = ex.tab, back = null) {
   const challenge = LEVELS.findIndex(l => l.explore);
   app.replaceChildren(el(`
     <a class="back" href="#" data-back>${back ? ui("backToQuestion") : ui("back")}</a>
-    <h1 style="margin-top:8px">${ui("explore")}</h1>
-    <p class="muted">${ui("exLede")}</p>
-    <div class="tabs" role="tablist">
-      ${EX_TABS.map((t, i) => `<button class="tab" role="tab" data-tab="${i}">${i + 1}. ${tx(t.name)}</button>`).join("")}
+    <div class="exhead">
+      <h1>${ui("explore")}</h1>
+      <div class="tabs" role="tablist">
+        ${EX_TABS.map((t, i) => `<button class="tab" role="tab" data-tab="${i}">${i + 1}. ${tx(t.name)}</button>`).join("")}
+      </div>
     </div>
-    <div class="card">
+    <p class="muted lede-small">${ui("exLede")}</p>
+    <div class="card exgrid">
       <figure><svg id="exfig" class="ex drag" xmlns="${NS}" role="img" aria-label="${ui("exFigure")}"></svg></figure>
-      <p class="readout" id="readout"></p>
-      <div class="actions" id="exbtns" style="justify-content:center"></div>
-      <div id="extext" style="margin-top:12px"></div>
+      <div>
+        <p class="readout" id="readout"></p>
+        <div class="actions" id="exbtns" style="justify-content:center"></div>
+        <div id="extext" style="margin-top:12px"></div>
+        <div class="actions"><button class="btn" id="totest">${ui("exTest")}</button></div>
+      </div>
     </div>
-    <div class="actions"><button class="btn" id="totest">${ui("exTest")}</button></div>
   `));
+  app.classList.add("wide");
   app.querySelector("[data-back]").addEventListener("click", e => { e.preventDefault(); (back || home)(); });
   app.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => exTab(Number(t.dataset.tab))));
   app.querySelector("#totest").addEventListener("click", () => start(challenge, 0));
