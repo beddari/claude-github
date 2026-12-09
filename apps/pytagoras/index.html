@@ -236,6 +236,7 @@ button.btn:disabled { opacity: .45; cursor: default; }
 /* The same paper as the squares on the legs; only the outline marks the hypotenuse. */
 .ex .sq-hyp { fill: var(--leg); fill-opacity: .1; stroke: var(--hyp); stroke-width: 2; }
 .ex .outer { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+.ex .tick { stroke: var(--text); stroke-width: 2; }
 .ex .area { font-weight: 700; fill: var(--text); }
 .ex .area.muted { fill: var(--muted); }
 .ex .caption { font-weight: 400; fill: var(--muted); }
@@ -817,11 +818,16 @@ function figProof(a, b, place = 1, angles = false) {
   const triangles = tris.slice(1).join("") + tris[0];
   const ang = angles ? txt([b - 1.05, 0.45], "α", "lbl-leg") + txt([b + 1, 0.45], "β", "lbl-leg") +
     txt([b, 1.15], "?", "lbl-unk") : "";
+  // The bottom and right sides read b, then a, in both places, so their
+  // labels stay put while the triangles move.
+  const sides = seg([b, -0.22], [b, 0.22], "tick") + seg([s - 0.22, b], [s + 0.22, b], "tick") +
+    txt([b / 2, -0.6], "b", "lbl-leg") + txt([b + a / 2, -0.6], "a", "lbl-leg") +
+    txt([s + 0.45, b / 2], "b", "lbl-leg", "start") + txt([s + 0.45, b + a / 2], "a", "lbl-leg", "start");
   return {
-    body: poly([[0, 0], [s, 0], [s, s], [0, s]], "outer") + triangles +
+    body: poly([[0, 0], [s, 0], [s, s], [0, s]], "outer") + triangles + sides +
       txt([s / 2, s / 2], `c² = ${a * a + b * b}`, "area l1") +
       txt([b / 2, b / 2], `b² = ${b * b}`, "area l2") + txt([b + a / 2, b + a / 2], `a² = ${a * a}`, "area l2") + ang,
-    pts: [[-0.3, -0.3], [s + 0.3, s + 0.3]],
+    pts: [[-0.3, -1.1], [s + 1.1, s + 0.3]],
     cls: place === 2 ? "arr2" : "",
     origin: place === 2 ? [0, b] : [0, 0]
   };
@@ -829,11 +835,11 @@ function figProof(a, b, place = 1, angles = false) {
 
 // Both places side by side, for the last question.
 function figBoth(a, b) {
-  const s = a + b, gap = 1.6;
+  const s = a + b, gap = 2.2;
   return {
     body: figProof(a, b, 1).body + `<g class="arr2" transform="translate(${s + gap},0)">${figProof(a, b, 2).body}</g>` +
-      txt([s / 2, -0.8], L("Plassering 1", "Plassering 1", "Position 1"), "caption") + txt([s + gap + s / 2, -0.8], L("Plassering 2", "Plassering 2", "Position 2"), "caption"),
-    pts: [[-0.3, -1.3], [2 * s + gap + 0.3, s + 0.3]]
+      txt([s / 2, -1.6], L("Plassering 1", "Plassering 1", "Position 1"), "caption") + txt([s + gap + s / 2, -1.6], L("Plassering 2", "Plassering 2", "Position 2"), "caption"),
+    pts: [[-0.3, -2.1], [2 * s + gap + 1.1, s + 0.3]]
   };
 }
 
