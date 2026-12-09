@@ -207,6 +207,13 @@ button.btn:disabled { opacity: .45; cursor: default; }
 .tab[aria-selected="true"] { border-color: var(--l4); background: var(--l4); color: #fff; }
 .readout { font: 600 1.25rem/1.3 Georgia, "Times New Roman", serif; text-align: center; margin: 4px 0 8px; }
 .set.explore { border-style: dashed; }
+.langs { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 8px; }
+.lang {
+  font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer;
+  padding: 4px 12px; border-radius: 99px;
+  border: 2px solid var(--edge); background: var(--panel); color: var(--text);
+}
+.lang[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
 </style>
 </head>
 <body>
@@ -219,8 +226,24 @@ button.btn:disabled { opacity: .45; cursor: default; }
 
 const NS = "http://www.w3.org/2000/svg";
 
+// Decimal comma in bokmål and nynorsk, decimal point in English.
 function fmt(n) {
-  return String(Math.round(n * 1000) / 1000).replace(".", ",");
+  const s = String(Math.round(n * 1000) / 1000);
+  return lang === "en" ? s : s.replace(".", ",");
+}
+
+function dec(s) {
+  return lang === "en" ? String(s).replace(/(\d),(\d)/g, "$1.$2") : s;
+}
+
+// A text in all three languages, or one string that is the same in all.
+function tx(v) {
+  return v && typeof v === "object" && !Array.isArray(v) ? (v[lang] ?? v.nb) : v;
+}
+
+// The same text in bokmål, nynorsk and English, for figures and the explorer.
+function L(nb, nn, en) {
+  return lang === "nn" ? nn : lang === "en" ? en : nb;
 }
 
 function mid(p, q) { return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; }
@@ -252,16 +275,16 @@ function rightMark(p, q, r, s) {
 
 // Right angle at P. sides: { pq, pr, qr } labels; qr is the hypotenuse,
 // drawn as a leg when pick or same is set. mark: false hides the right angle.
-function triangle({ P, Q, R, pq = "", pr = "", qr = "", pick = false, same = false, mark = true, extra = "", w = 360, h = 240 }) {
+function triangle({ P, Q, R, pq = "", pr = "", qr = "", pick = false, same = false, mark = true, label = "", extra = "", w = 360, h = 240 }) {
   const cen = [(P[0] + Q[0] + R[0]) / 3, (P[1] + Q[1] + R[1]) / 3];
   const side = (id, a, b, cls, text) => {
     const [lx, ly, anchor] = labelAt(a, b, cen, 20);
     const line = `<line class="side ${cls}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" />`;
-    const label = text ? `<text x="${lx}" y="${ly}" text-anchor="${anchor}" class="${text === "?" ? "lbl-unk" : "lbl-" + cls}">${text}</text>` : "";
+    const label = text ? `<text x="${lx}" y="${ly}" text-anchor="${anchor}" class="${text === "?" ? "lbl-unk" : "lbl-" + cls}">${dec(text)}</text>` : "";
     if (!pick) return line + label;
     return `<g class="pick" data-side="${id}">${line}<line class="hit" tabindex="0" role="button" aria-label="Side ${text}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" />${label}</g>`;
   };
-  return `<svg xmlns="${NS}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${mark ? "Rettvinklet trekant" : "Trekant"}">
+  return `<svg xmlns="${NS}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label || (mark ? L("Rettvinklet trekant", "Rettvinkla trekant", "Right-angled triangle") : L("Trekant", "Trekant", "Triangle"))}">
     ${mark ? rightMark(P, Q, R, 18) : ""}
     ${side("pq", P, Q, "leg", pq)}
     ${side("pr", P, R, "leg", pr)}
@@ -271,7 +294,7 @@ function triangle({ P, Q, R, pq = "", pr = "", qr = "", pick = false, same = fal
 }
 
 function ladder() {
-  return `<svg xmlns="${NS}" viewBox="0 0 360 260" role="img" aria-label="Stige mot en vegg">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 260" role="img" aria-label="${L(`Stige mot en vegg`, `Stige mot ein vegg`, `A ladder against a wall`)}">
     <rect class="ground" x="20" y="220" width="320" height="16" />
     <rect class="ground" x="70" y="20" width="22" height="200" />
     <line class="side hyp" x1="92" y1="44" x2="250" y2="220" />
@@ -282,8 +305,8 @@ function ladder() {
     <line class="help" x1="92" y1="220" x2="250" y2="220" />
     <line class="help" x1="92" y1="44" x2="92" y2="220" />
     ${rightMark([92, 220], [250, 220], [92, 44], 16)}
-    <text x="190" y="120" class="lbl-hyp">stige 5 m</text>
-    <text x="171" y="252" text-anchor="middle" class="lbl-leg">1,4 m</text>
+    <text x="190" y="120" class="lbl-hyp">${L(`stige 5 m`, `stige 5 m`, `ladder 5 m`)}</text>
+    <text x="171" y="252" text-anchor="middle" class="lbl-leg">${dec("1,4 m")}</text>
     <text x="60" y="136" text-anchor="end" class="lbl-unk">h</text>
   </svg>`;
 }
@@ -302,7 +325,7 @@ function grid(a = [1, 2], b = [7, 10]) {
   }
   const A = [X(a[0]), Y(a[1])], B = [X(b[0]), Y(b[1])], C = [X(b[0]), Y(a[1])];
   const pa = `A(${a.join(", ")})`, pb = `B(${b.join(", ")})`;
-  return `<svg xmlns="${NS}" viewBox="0 0 330 330" role="img" aria-label="Punktene ${pa} og ${pb} i et koordinatsystem">
+  return `<svg xmlns="${NS}" viewBox="0 0 330 330" role="img" aria-label="${L(`Punktene ${pa} og ${pb} i et koordinatsystem`, `Punkta ${pa} og ${pb} i eit koordinatsystem`, `The points ${pa} and ${pb} on a coordinate grid`)}">
     ${g}
     <line class="axis" x1="${X(0)}" y1="${Y(0)}" x2="${X(10)}" y2="${Y(0)}" />
     <line class="axis" x1="${X(0)}" y1="${Y(0)}" x2="${X(0)}" y2="${Y(10)}" />
@@ -322,7 +345,7 @@ function lbl(text, known) {
 }
 
 function rectangle(bottom = "12 cm", right = "9 cm", diag = "d") {
-  return `<svg xmlns="${NS}" viewBox="0 0 360 230" role="img" aria-label="Rektangel med bredde ${bottom}, høyde ${right} og diagonal ${diag}">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 230" role="img" aria-label="${L(`Rektangel med bredde ${bottom}, høyde ${right} og diagonal ${diag}`, `Rektangel med breidd ${bottom}, høgd ${right} og diagonal ${diag}`, `Rectangle with width ${bottom}, height ${right} and diagonal ${diag}`)}">
     <rect x="60" y="30" width="240" height="160" fill="none" class="side leg" />
     <line class="side hyp" x1="60" y1="190" x2="300" y2="30" />
     ${rightMark([300, 190], [60, 190], [300, 30], 16)}
@@ -334,7 +357,7 @@ function rectangle(bottom = "12 cm", right = "9 cm", diag = "d") {
 
 function equilateral(side = "10 cm", half = "5 cm") {
   const A = [60, 210], B = [300, 210], C = [180, 210 - 240 * Math.sqrt(3) / 2];
-  return `<svg xmlns="${NS}" viewBox="0 0 360 240" role="img" aria-label="Likesidet trekant med side ${side} og høyden h">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 240" role="img" aria-label="${L(`Likesidet trekant med side ${side} og høyden h`, `Likesida trekant med side ${side} og høgda h`, `Equilateral triangle with side ${side} and height h`)}">
     <polygon points="${A} ${B} ${C}" class="side leg" />
     <line class="help" x1="180" y1="${C[1]}" x2="180" y2="210" />
     ${rightMark([180, 210], [300, 210], [180, C[1]], 14)}
@@ -348,7 +371,7 @@ function equilateral(side = "10 cm", half = "5 cm") {
 
 function isosceles() {
   const A = [60, 210], B = [300, 210], C = [180, 30];
-  return `<svg xmlns="${NS}" viewBox="0 0 360 240" role="img" aria-label="Likebeint trekant med sider 13, 13 og grunnlinje 10">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 240" role="img" aria-label="${L(`Likebeint trekant med sider 13, 13 og grunnlinje 10`, `Likebeint trekant med sider 13, 13 og grunnlinje 10`, `Isosceles triangle with sides 13, 13 and base 10`)}">
     <polygon points="${A} ${B} ${C}" class="side leg" />
     <line class="help" x1="180" y1="30" x2="180" y2="210" />
     ${rightMark([180, 210], [300, 210], [180, 30], 14)}
@@ -360,7 +383,7 @@ function isosceles() {
 }
 
 function square() {
-  return `<svg xmlns="${NS}" viewBox="0 0 360 240" role="img" aria-label="Kvadrat med diagonal 10 cm">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 240" role="img" aria-label="${L(`Kvadrat med diagonal 10 cm`, `Kvadrat med diagonal 10 cm`, `Square with a diagonal of 10 cm`)}">
     <rect x="100" y="30" width="170" height="170" fill="none" class="side leg" />
     <line class="side hyp" x1="100" y1="200" x2="270" y2="30" />
     ${rightMark([270, 200], [100, 200], [270, 30], 14)}
@@ -377,7 +400,7 @@ function box() {
   const k = p => [p[0] + dx, p[1] + dy];
   const g = { a: k(f.a), b: k(f.b), c: k(f.c), d: k(f.d) };
   const L = (p, q, cls) => `<line class="${cls}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" />`;
-  return `<svg xmlns="${NS}" viewBox="0 95 380 160" role="img" aria-label="Eske 12 ganger 4 ganger 3 dm med romdiagonal">
+  return `<svg xmlns="${NS}" viewBox="0 95 380 160" role="img" aria-label="${L(`Eske 12 ganger 4 ganger 3 dm med romdiagonal`, `Eske 12 gonger 4 gonger 3 dm med romdiagonal`, `Box 12 by 4 by 3 dm with its space diagonal`)}">
     ${L(f.a, g.a, "help")}${L(g.a, g.b, "help")}${L(g.a, g.d, "help")}
     ${L(f.a, g.b, "help")}
     ${L(f.a, f.b, "side leg")}${L(f.b, f.c, "side leg")}${L(f.c, f.d, "side leg")}${L(f.d, f.a, "side leg")}
@@ -392,7 +415,7 @@ function box() {
 }
 
 function threeTriangles() {
-  return `<svg xmlns="${NS}" viewBox="0 0 360 175" role="img" aria-label="Tre trekanter A, B og C med vinkler på 60, 90 og 120 grader">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 175" role="img" aria-label="${L(`Tre trekanter A, B og C med vinkler på 60, 90 og 120 grader`, `Tre trekantar A, B og C med vinklar på 60, 90 og 120 grader`, `Three triangles A, B and C with angles of 60, 90 and 120 degrees`)}">
     <polygon points="15,130 105,130 60,52" class="side leg" />
     <text x="60" y="120" text-anchor="middle" class="small">60°</text>
     <polygon points="135,130 230,130 135,40" class="side leg" />
@@ -409,16 +432,15 @@ function threeTriangles() {
 // The square stands on the hypotenuse Q(240, 200)–R(120, 110), away from P.
 function squareOnHypotenuse() {
   const sq = `<polygon points="240,200 120,110 210,-10 330,80" fill="var(--hyp)" fill-opacity=".12" stroke="var(--hyp)" stroke-width="2" />
-    <text x="225" y="92" text-anchor="middle" class="lbl-hyp">areal</text>
+    <text x="225" y="92" text-anchor="middle" class="lbl-hyp">${L(`areal`, `areal`, `area`)}</text>
     <text x="225" y="114" text-anchor="middle" class="lbl-hyp">49 cm²</text>
     <text x="172" y="182" text-anchor="middle" class="lbl-unk">c</text>`;
-  return triangle({ P: [120, 200], Q: [240, 200], R: [120, 110], extra: sq })
-    .replace('viewBox="0 0 360 240"', 'viewBox="0 -20 360 245"')
-    .replace('aria-label="Rettvinklet trekant"', 'aria-label="Rettvinklet trekant med et kvadrat på hypotenusen, areal 49 kvadratcentimeter"');
+  return triangle({ P: [120, 200], Q: [240, 200], R: [120, 110], extra: sq, label: L("Rettvinklet trekant med et kvadrat på hypotenusen, areal 49 kvadratcentimeter", "Rettvinkla trekant med eit kvadrat på hypotenusen, areal 49 kvadratcentimeter", "Right-angled triangle with a square on the hypotenuse, area 49 square centimetres") })
+    .replace('viewBox="0 0 360 240"', 'viewBox="0 -20 360 245"');
 }
 
 function windowPane() {
-  return `<svg xmlns="${NS}" viewBox="0 0 360 230" role="img" aria-label="Vindu 80 cm bredt og 60 cm høyt med diagonal">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 230" role="img" aria-label="${L(`Vindu 80 cm bredt og 60 cm høyt med diagonal`, `Vindauge 80 cm breitt og 60 cm høgt med diagonal`, `Window 80 cm wide and 60 cm high with a diagonal`)}">
     <rect x="70" y="20" width="220" height="165" rx="4" fill="none" stroke="var(--muted)" stroke-width="10" />
     <rect x="80" y="30" width="200" height="145" fill="var(--grid)" fill-opacity=".5" class="side leg" />
     <line class="side hyp" x1="80" y1="175" x2="280" y2="30" />
@@ -436,7 +458,7 @@ function arrowHead(x, y, dir) {
 
 function bikeTrip() {
   const S = [60, 215], T = [60, 115], E = [300, 115];
-  return `<svg xmlns="${NS}" viewBox="0 0 360 240" role="img" aria-label="Kart: 5 km nord og så 12 km øst, og luftlinja tilbake til start">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 240" role="img" aria-label="${L(`Kart: 5 km nord og så 12 km øst, og luftlinja tilbake til start`, `Kart: 5 km nord og så 12 km aust, og luftlina tilbake til start`, `Map: 5 km north, then 12 km east, and the straight line back to the start`)}">
     <line class="side leg" x1="${S[0]}" y1="${S[1]}" x2="${T[0]}" y2="${T[1] + 6}" />
     ${arrowHead(T[0], T[1] - 4, "up")}
     <line class="side leg" x1="${T[0]}" y1="${T[1]}" x2="${E[0] - 6}" y2="${E[1]}" />
@@ -444,8 +466,8 @@ function bikeTrip() {
     <line class="help" x1="${S[0]}" y1="${S[1]}" x2="${E[0]}" y2="${E[1]}" style="stroke:var(--unknown)" />
     ${rightMark(T, E, S, 14)}
     <circle cx="${S[0]}" cy="${S[1]}" r="6" fill="var(--text)" />
-    <text x="${S[0] - 12}" y="${S[1] + 6}" text-anchor="end">Start</text>
-    <text x="${E[0]}" y="${E[1] - 16}" text-anchor="middle">Slutt</text>
+    <text x="${S[0] - 12}" y="${S[1] + 6}" text-anchor="end">${L(`Start`, `Start`, `Start`)}</text>
+    <text x="${E[0]}" y="${E[1] - 16}" text-anchor="middle">${L(`Slutt`, `Slutt`, `End`)}</text>
     <text x="${S[0] - 10}" y="170" text-anchor="end" class="lbl-leg">5 km</text>
     <text x="180" y="104" text-anchor="middle" class="lbl-leg">12 km</text>
     <text x="196" y="182" class="lbl-unk">?</text>
@@ -457,7 +479,7 @@ function bikeTrip() {
 
 function wallCorner() {
   const C = [80, 205], A = [320, 205], B = [80, 25];
-  return `<svg xmlns="${NS}" viewBox="0 0 360 245" role="img" aria-label="Et hjørne sett ovenfra: 12 dm langs den ene veggen, 9 dm langs den andre og 15 dm mellom merkene">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 245" role="img" aria-label="${L(`Et hjørne sett ovenfra: 12 dm langs den ene veggen, 9 dm langs den andre og 15 dm mellom merkene`, `Eit hjørne sett ovanfrå: 12 dm langs den eine veggen, 9 dm langs den andre og 15 dm mellom merka`, `A corner seen from above: 12 dm along one wall, 9 dm along the other and 15 dm between the marks`)}">
     <rect class="ground" x="60" y="205" width="290" height="16" />
     <rect class="ground" x="64" y="10" width="16" height="211" />
     <line class="side leg" x1="${C[0]}" y1="${C[1]}" x2="${A[0]}" y2="${A[1]}" />
@@ -473,7 +495,7 @@ function wallCorner() {
 }
 
 function tvScreen() {
-  return `<svg xmlns="${NS}" viewBox="0 0 380 190" role="img" aria-label="TV-skjerm 120 cm bred og 50 cm høy med diagonal">
+  return `<svg xmlns="${NS}" viewBox="0 0 380 190" role="img" aria-label="${L(`TV-skjerm 120 cm bred og 50 cm høy med diagonal`, `TV-skjerm 120 cm brei og 50 cm høg med diagonal`, `TV screen 120 cm wide and 50 cm high with a diagonal`)}">
     <rect x="54" y="30" width="252" height="112" rx="6" fill="var(--text)" />
     <rect x="60" y="36" width="240" height="100" fill="var(--panel)" class="side leg" />
     <line class="side hyp" x1="60" y1="136" x2="300" y2="36" />
@@ -490,7 +512,7 @@ function slide() {
   const top = [100, 60], end = [260, 180];
   const rungs = [80, 100, 120, 140, 160].map(y =>
     `<line class="thin" x1="84" y1="${y}" x2="100" y2="${y}" />`).join("");
-  return `<svg xmlns="${NS}" viewBox="0 0 360 225" role="img" aria-label="Sklie: trappa er 1,2 m høy og sklia ender 1,6 m fra trappa">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 225" role="img" aria-label="${L(`Sklie: trappa er 1,2 m høy og sklia ender 1,6 m fra trappa`, `Sklie: trappa er 1,2 m høg og sklia sluttar 1,6 m frå trappa`, `Slide: the ladder is 1.2 m high and the slide ends 1.6 m from it`)}">
     <rect class="ground" x="20" y="180" width="320" height="14" />
     <line class="thin" x1="84" y1="60" x2="84" y2="180" />
     <line class="side leg" x1="100" y1="180" x2="100" y2="60" />
@@ -499,14 +521,14 @@ function slide() {
     <line class="side hyp" x1="${top[0]}" y1="${top[1]}" x2="${end[0]}" y2="${end[1]}" />
     <line class="help" x1="100" y1="180" x2="260" y2="180" />
     ${rightMark([100, 180], [260, 180], [100, 60], 14)}
-    <text x="72" y="126" text-anchor="end" class="lbl-leg">1,2 m</text>
-    <text x="180" y="214" text-anchor="middle" class="lbl-leg">1,6 m</text>
+    <text x="72" y="126" text-anchor="end" class="lbl-leg">${dec("1,2 m")}</text>
+    <text x="180" y="214" text-anchor="middle" class="lbl-leg">${dec("1,6 m")}</text>
     <text x="194" y="110" class="lbl-unk">?</text>
   </svg>`;
 }
 
 function flagpole() {
-  return `<svg xmlns="${NS}" viewBox="0 0 360 240" role="img" aria-label="Flaggstang 6 m høy med en wire fra toppen til bakken 2,5 m fra foten">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 240" role="img" aria-label="${L(`Flaggstang 6 m høy med en wire fra toppen til bakken 2,5 m fra foten`, `Flaggstong 6 m høg med ein wire frå toppen til bakken 2,5 m frå foten`, `Flagpole 6 m tall with a wire from the top to the ground 2.5 m from its foot`)}">
     <rect class="ground" x="20" y="210" width="320" height="14" />
     <polygon points="110,30 160,44 110,58" fill="var(--bad)" fill-opacity=".75" />
     <line class="side leg" x1="110" y1="210" x2="110" y2="30" />
@@ -514,13 +536,13 @@ function flagpole() {
     ${rightMark([110, 210], [185, 210], [110, 30], 14)}
     <line class="help" x1="110" y1="210" x2="185" y2="210" />
     <text x="96" y="126" text-anchor="end" class="lbl-leg">6 m</text>
-    <text x="148" y="234" text-anchor="middle" class="lbl-leg">2,5 m</text>
+    <text x="148" y="234" text-anchor="middle" class="lbl-leg">${dec("2,5 m")}</text>
     <text x="160" y="124" class="lbl-unk">wire ?</text>
   </svg>`;
 }
 
 function squareSide() {
-  return `<svg xmlns="${NS}" viewBox="0 0 360 230" role="img" aria-label="Kvadrat med side 4 cm og diagonal d">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 230" role="img" aria-label="${L(`Kvadrat med side 4 cm og diagonal d`, `Kvadrat med side 4 cm og diagonal d`, `Square with sides of 4 cm and diagonal d`)}">
     <rect x="105" y="30" width="160" height="160" fill="none" class="side leg" />
     <line class="side hyp" x1="105" y1="190" x2="265" y2="30" />
     ${rightMark([265, 190], [105, 190], [265, 30], 14)}
@@ -531,7 +553,7 @@ function squareSide() {
 }
 
 function rhombus() {
-  return `<svg xmlns="${NS}" viewBox="0 0 360 240" role="img" aria-label="Rombe med diagonaler 32 cm og 24 cm">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 240" role="img" aria-label="${L(`Rombe med diagonaler 32 cm og 24 cm`, `Rombe med diagonalar 32 cm og 24 cm`, `Rhombus with diagonals of 32 cm and 24 cm`)}">
     <polygon points="60,120 180,30 300,120 180,210" class="side leg" />
     <line class="help" x1="60" y1="120" x2="300" y2="120" />
     <line class="help" x1="180" y1="30" x2="180" y2="210" />
@@ -543,7 +565,7 @@ function rhombus() {
 }
 
 function trapezoid() {
-  return `<svg xmlns="${NS}" viewBox="0 0 360 225" role="img" aria-label="Likebeint trapes med parallelle sider 5 cm og 23 cm og bein på 15 cm">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 225" role="img" aria-label="${L(`Likebeint trapes med parallelle sider 5 cm og 23 cm og bein på 15 cm`, `Likebeint trapes med parallelle sider 5 cm og 23 cm og bein på 15 cm`, `Isosceles trapezium with parallel sides of 5 cm and 23 cm and slanted sides of 15 cm`)}">
     <polygon points="65,170 295,170 205,50 155,50" class="side leg" />
     <line class="help" x1="155" y1="50" x2="155" y2="170" />
     ${rightMark([155, 170], [295, 170], [155, 50], 12)}
@@ -556,7 +578,7 @@ function trapezoid() {
 }
 
 function cone() {
-  return `<svg xmlns="${NS}" viewBox="0 0 360 230" role="img" aria-label="Kjegle med radius 7 cm og sidelinje 25 cm">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 230" role="img" aria-label="${L(`Kjegle med radius 7 cm og sidelinje 25 cm`, `Kjegle med radius 7 cm og sideline 25 cm`, `Cone with a radius of 7 cm and a slant height of 25 cm`)}">
     <path d="M131,193 A49,13 0 0 1 229,193" class="help" />
     <path d="M131,193 A49,13 0 0 0 229,193" class="side leg" />
     <line class="side leg" x1="180" y1="25" x2="131" y2="193" />
@@ -574,7 +596,7 @@ function pyramid() {
   const L = (p, q, cls) => `<line class="${cls}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" />`;
   const fl = [50, 205], fr = [270, 205], br = [320, 160], bl = [100, 160];
   const top = [185, 30], c = [185, 182.5], m = [160, 205];
-  return `<svg xmlns="${NS}" viewBox="0 0 360 234" role="img" aria-label="Pyramide med kvadratisk grunnflate med side 16 m og høyde 15 m">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 234" role="img" aria-label="${L(`Pyramide med kvadratisk grunnflate med side 16 m og høyde 15 m`, `Pyramide med kvadratisk grunnflate med side 16 m og høgd 15 m`, `Pyramid with a square base of side 16 m and a height of 15 m`)}">
     ${L(fl, bl, "help")}${L(bl, br, "help")}${L(top, bl, "help")}
     ${L(top, c, "help")}${L(c, m, "help")}
     ${L(fl, fr, "side leg")}${L(fr, br, "side leg")}
@@ -588,7 +610,7 @@ function pyramid() {
 }
 
 function ladderSlip() {
-  return `<svg xmlns="${NS}" viewBox="0 0 360 250" role="img" aria-label="Stige på 6,5 m med foten 2,5 m fra veggen, som glir 1 m lenger ut">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 250" role="img" aria-label="${L(`Stige på 6,5 m med foten 2,5 m fra veggen, som glir 1 m lenger ut`, `Stige på 6,5 m med foten 2,5 m frå veggen, som glir 1 m lenger ut`, `A 6.5 m ladder with its foot 2.5 m from the wall, sliding 1 m further out`)}">
     <rect class="ground" x="20" y="215" width="320" height="14" />
     <rect class="ground" x="62" y="15" width="18" height="200" />
     <line class="side hyp" x1="80" y1="35" x2="155" y2="215" />
@@ -596,28 +618,28 @@ function ladderSlip() {
     <circle cx="80" cy="35" r="4" fill="var(--hyp)" />
     <circle cx="80" cy="51" r="4" fill="var(--unknown)" />
     <text x="56" y="49" text-anchor="end" class="lbl-unk">?</text>
-    <text x="122" y="112" class="lbl-hyp">6,5 m</text>
-    <text x="118" y="242" text-anchor="middle" class="lbl-leg">2,5 m</text>
+    <text x="122" y="112" class="lbl-hyp">${dec("6,5 m")}</text>
+    <text x="118" y="242" text-anchor="middle" class="lbl-leg">${dec("2,5 m")}</text>
     <text x="172" y="242" text-anchor="middle" class="lbl-unk">+1 m</text>
   </svg>`;
 }
 
 function roomFloor() {
-  return `<svg xmlns="${NS}" viewBox="0 0 360 262" role="img" aria-label="Gulv på 2 m ganger 1,6 m sett ovenfra, og en stang på 2,6 m">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 262" role="img" aria-label="${L(`Gulv på 2 m ganger 1,6 m sett ovenfra, og en stang på 2,6 m`, `Golv på 2 m gonger 1,6 m sett ovanfrå, og ei stong på 2,6 m`, `A floor of 2 m by 1.6 m seen from above, and a 2.6 m pole`)}">
     <rect x="70" y="20" width="220" height="176" fill="var(--grid)" fill-opacity=".5" class="side leg" />
     <line class="help" x1="70" y1="196" x2="290" y2="20" />
     <text x="180" y="214" text-anchor="middle" class="lbl-leg">2 m</text>
-    <text x="298" y="112" class="lbl-leg">1,6 m</text>
+    <text x="298" y="112" class="lbl-leg">${dec("1,6 m")}</text>
     <text x="170" y="96" text-anchor="end" class="lbl-unk">d</text>
     <line class="side hyp" x1="37" y1="232" x2="323" y2="232" />
-    <text x="180" y="254" text-anchor="middle" class="lbl-hyp">stang 2,6 m</text>
+    <text x="180" y="254" text-anchor="middle" class="lbl-hyp">${L(`stang 2,6 m`, `stong 2,6 m`, `pole 2.6 m`)}</text>
   </svg>`;
 }
 
 function circleSquare() {
   const r = 100, cx = 180, cy = 125, h = r / Math.SQRT2;
   const a = [cx - h, cy + h], b = [cx + h, cy + h], c = [cx + h, cy - h], d = [cx - h, cy - h];
-  return `<svg xmlns="${NS}" viewBox="0 0 360 245" role="img" aria-label="Kvadrat med side 8 cm inni en sirkel med radius r">
+  return `<svg xmlns="${NS}" viewBox="0 0 360 245" role="img" aria-label="${L(`Kvadrat med side 8 cm inni en sirkel med radius r`, `Kvadrat med side 8 cm inni ein sirkel med radius r`, `Square with sides of 8 cm inside a circle with radius r`)}">
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" class="thin" />
     <polygon points="${a} ${b} ${c} ${d}" class="side leg" />
     <line class="help" x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" />
@@ -635,7 +657,7 @@ function cube() {
   const k = p => [p[0] + dx, p[1] + dy];
   const g = { a: k(f.a), b: k(f.b), c: k(f.c), d: k(f.d) };
   const L = (p, q, cls, style = "") => `<line class="${cls}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" ${style} />`;
-  return `<svg xmlns="${NS}" viewBox="0 0 340 250" role="img" aria-label="Kube med side 1, diagonalen f i bunnflaten og romdiagonalen r">
+  return `<svg xmlns="${NS}" viewBox="0 0 340 250" role="img" aria-label="${L(`Kube med side 1, diagonalen f i bunnflaten og romdiagonalen r`, `Kube med side 1, diagonalen f i botnflata og romdiagonalen r`, `Cube with side 1, the diagonal f of the bottom face and the space diagonal r`)}">
     ${L(f.a, g.a, "help")}${L(g.a, g.b, "help")}${L(g.a, g.d, "help")}
     ${L(f.a, f.b, "side leg")}${L(f.b, f.c, "side leg")}${L(f.c, f.d, "side leg")}${L(f.d, f.a, "side leg")}
     ${L(f.b, g.b, "side leg")}${L(f.c, g.c, "side leg")}${L(f.d, g.d, "side leg")}
@@ -751,7 +773,7 @@ function figBoth(a, b) {
   const s = a + b, gap = 1.6;
   return {
     body: figProof(a, b, 1).body + `<g class="arr2" transform="translate(${s + gap},0)">${figProof(a, b, 2).body}</g>` +
-      txt([s / 2, -0.8], "Plassering 1", "caption") + txt([s + gap + s / 2, -0.8], "Plassering 2", "caption"),
+      txt([s / 2, -0.8], L("Plassering 1", "Plassering 1", "Position 1"), "caption") + txt([s + gap + s / 2, -0.8], L("Plassering 2", "Plassering 2", "Position 2"), "caption"),
     pts: [[-0.3, -1.3], [2 * s + gap + 0.3, s + 0.3]]
   };
 }
@@ -777,154 +799,374 @@ function exFig(f, label) {
 
 const LEVELS = [
   {
-    name: "Nivå 1", tag: "Lett", color: "var(--l1)",
-    intro: "Kjenn igjen katetene og hypotenusen, og finn hypotenusen når du vet begge katetene.",
+    name: { nb: "Nivå 1", nn: "Nivå 1", en: "Level 1" },
+    tag: { nb: "Lett", nn: "Lett", en: "Easy" },
+    color: "var(--l1)",
+    intro: {
+      nb: "Kjenn igjen katetene og hypotenusen, og finn hypotenusen når du vet begge katetene.",
+      nn: "Kjenn att katetane og hypotenusen, og finn hypotenusen når du veit begge katetane.",
+      en: "Recognise the legs and the hypotenuse, and find the hypotenuse when you know both legs."
+    },
     sets: [
       {
-        name: "Grunnlaget",
-        about: "Hypotenusen, formelen og de første utregningene.",
+        name: { nb: "Grunnlaget", nn: "Grunnlaget", en: "The basics" },
+        about: {
+          nb: "Hypotenusen, formelen og de første utregningene.",
+          nn: "Hypotenusen, formelen og dei første utrekningane.",
+          en: "The hypotenuse, the formula and the first calculations."
+        },
         questions: [
           {
             type: "pick",
-            text: "Klikk på hypotenusen i trekanten.",
+            text: {
+              nb: "Klikk på hypotenusen i trekanten.",
+              nn: "Klikk på hypotenusen i trekanten.",
+              en: "Click the hypotenuse in the triangle."
+            },
             svg: () => triangle({ P: [250, 40], Q: [70, 120], R: [290, 215], pq: "1", pr: "2", qr: "3", pick: true }),
             answer: "qr",
-            hint: "Hypotenusen er den lengste siden. Den ligger rett overfor den rette vinkelen.",
-            explain: "Hypotenusen er siden som ligger rett overfor den rette vinkelen (firkanten i hjørnet). Den er alltid den lengste siden. De to andre sidene heter kateter."
+            hint: {
+              nb: "Hypotenusen er den lengste siden. Den ligger rett overfor den rette vinkelen.",
+              nn: "Hypotenusen er den lengste sida. Ho ligg rett overfor den rette vinkelen.",
+              en: "The hypotenuse is the longest side. It lies opposite the right angle."
+            },
+            explain: {
+              nb: "Hypotenusen er siden som ligger rett overfor den rette vinkelen (firkanten i hjørnet). Den er alltid den lengste siden. De to andre sidene heter kateter.",
+              nn: "Hypotenusen er sida som ligg rett overfor den rette vinkelen (firkanten i hjørnet). Ho er alltid den lengste sida. Dei to andre sidene heiter katetar.",
+              en: "The hypotenuse is the side opposite the right angle (the small square in the corner). It is always the longest side. The other two sides are called legs."
+            }
           },
           {
             type: "mc",
-            text: "I trekanten er a og b kateter, og c er hypotenusen. Hva sier Pytagoras' setning?",
+            text: {
+              nb: "I trekanten er a og b kateter, og c er hypotenusen. Hva sier Pytagoras' setning?",
+              nn: "I trekanten er a og b katetar, og c er hypotenusen. Kva seier Pytagoras-setninga?",
+              en: "In the triangle, a and b are legs, and c is the hypotenuse. What does Pythagoras' theorem say?"
+            },
             svg: () => triangle({ P: [70, 200], Q: [290, 200], R: [70, 40], pq: "b", pr: "a", qr: "c" }),
-            options: ["a + b = c", "a² + b² = c²", "a² + c² = b²", "a · b = c²"],
+            see: 1,
+            options: {
+              nb: ["a + b = c", "a² + b² = c²", "a² + c² = b²", "a · b = c²"],
+              nn: ["a + b = c", "a² + b² = c²", "a² + c² = b²", "a · b = c²"],
+              en: ["a + b = c", "a² + b² = c²", "a² + c² = b²", "a · b = c²"]
+            },
             answer: 1,
-            hint: "Kvadratene av de to korteste sidene til sammen er lik kvadratet av den lengste.",
-            explain: "Summen av kvadratene av katetene er lik kvadratet av hypotenusen: <span class=\"calc\">a² + b² = c²</span>."
+            hint: {
+              nb: "Kvadratene av de to korteste sidene til sammen er lik kvadratet av den lengste.",
+              nn: "Kvadrata av dei to kortaste sidene er til saman lik kvadratet av den lengste.",
+              en: "The squares of the two shorter sides add up to the square of the longest side."
+            },
+            explain: {
+              nb: "Summen av kvadratene av katetene er lik kvadratet av hypotenusen: <span class=\"calc\">a² + b² = c²</span>.",
+              nn: "Summen av kvadrata av katetane er lik kvadratet av hypotenusen: <span class=\"calc\">a² + b² = c²</span>.",
+              en: "The sum of the squares of the legs equals the square of the hypotenuse: <span class=\"calc\">a² + b² = c²</span>."
+            }
           },
           {
             type: "num",
-            text: "Katetene er 3 cm og 4 cm. Hvor lang er hypotenusen?",
+            text: {
+              nb: "Katetene er 3 cm og 4 cm. Hvor lang er hypotenusen?",
+              nn: "Katetane er 3 cm og 4 cm. Kor lang er hypotenusen?",
+              en: "The legs are 3 cm and 4 cm. How long is the hypotenuse?"
+            },
             svg: () => triangle({ P: [80, 200], Q: [280, 200], R: [80, 50], pq: "4 cm", pr: "3 cm", qr: "?" }),
             answer: 5, tol: 0.001, unit: "cm",
-            hint: "Regn ut 3² + 4², og ta kvadratroten av svaret.",
-            explain: "<span class=\"calc\">c² = 3² + 4² = 9 + 16 = 25</span>, så <span class=\"calc\">c = √25 = 5</span> cm."
+            hint: {
+              nb: "Regn ut 3² + 4², og ta kvadratroten av svaret.",
+              nn: "Rekn ut 3² + 4², og ta kvadratrota av svaret.",
+              en: "Work out 3² + 4², and take the square root of the answer."
+            },
+            explain: {
+              nb: "<span class=\"calc\">c² = 3² + 4² = 9 + 16 = 25</span>, så <span class=\"calc\">c = √25 = 5</span> cm.",
+              nn: "<span class=\"calc\">c² = 3² + 4² = 9 + 16 = 25</span>, så <span class=\"calc\">c = √25 = 5</span> cm.",
+              en: "<span class=\"calc\">c² = 3² + 4² = 9 + 16 = 25</span>, so <span class=\"calc\">c = √25 = 5</span> cm."
+            }
           },
           {
             type: "tf",
-            text: "Påstand: Pytagoras' setning gjelder for alle trekanter.",
-            svg: () => `<svg xmlns="${NS}" viewBox="0 0 360 200" role="img" aria-label="En rettvinklet trekant og en trekant uten rett vinkel">
+            text: {
+              nb: "Påstand: Pytagoras' setning gjelder for alle trekanter.",
+              nn: "Påstand: Pytagoras-setninga gjeld for alle trekantar.",
+              en: "Statement: Pythagoras' theorem holds for all triangles."
+            },
+            svg: () => `<svg xmlns="${NS}" viewBox="0 0 360 200" role="img" aria-label="${L(`En rettvinklet trekant og en trekant uten rett vinkel`, `Ein rettvinkla trekant og ein trekant utan rett vinkel`, `A right-angled triangle and a triangle without a right angle`)}">
               <polygon points="30,170 150,170 30,50" class="side leg" />
               ${rightMark([30, 170], [150, 170], [30, 50], 14)}
-              <text x="90" y="195" text-anchor="middle" class="small">rettvinklet</text>
+              <text x="90" y="195" text-anchor="middle" class="small">${L(`rettvinklet`, `rettvinkla`, `right-angled`)}</text>
               <polygon points="200,170 340,170 240,60" class="side leg" />
-              <text x="270" y="195" text-anchor="middle" class="small">ikke rettvinklet</text>
+              <text x="270" y="195" text-anchor="middle" class="small">${L(`ikke rettvinklet`, `ikkje rettvinkla`, `not right-angled`)}</text>
             </svg>`,
             answer: false,
-            hint: "Se etter den lille firkanten i hjørnet. Har begge trekantene den?",
-            explain: "Usant. Setningen gjelder bare i <b>rettvinklede</b> trekanter, altså når én vinkel er 90°."
+            hint: {
+              nb: "Se etter den lille firkanten i hjørnet. Har begge trekantene den?",
+              nn: "Sjå etter den vesle firkanten i hjørnet. Har begge trekantane han?",
+              en: "Look for the small square in the corner. Do both triangles have it?"
+            },
+            explain: {
+              nb: "Usant. Setningen gjelder bare i <b>rettvinklede</b> trekanter, altså når én vinkel er 90°.",
+              nn: "Usant. Setninga gjeld berre i <b>rettvinkla</b> trekantar, altså når éin vinkel er 90°.",
+              en: "False. The theorem only holds in <b>right-angled</b> triangles, that is, when one angle is 90°."
+            }
           },
           {
             type: "num",
-            text: "En rettvinklet trekant har kateter på 6 cm og 8 cm. Finn hypotenusen c.",
+            text: {
+              nb: "En rettvinklet trekant har kateter på 6 cm og 8 cm. Finn hypotenusen c.",
+              nn: "Ein rettvinkla trekant har katetar på 6 cm og 8 cm. Finn hypotenusen c.",
+              en: "A right-angled triangle has legs of 6 cm and 8 cm. Find the hypotenuse c."
+            },
             svg: () => triangle({ P: [290, 200], Q: [60, 200], R: [290, 30], pq: "8 cm", pr: "6 cm", qr: "c" }),
             answer: 10, tol: 0.001, unit: "cm",
-            hint: "c² = 6² + 8².",
-            explain: "<span class=\"calc\">c² = 6² + 8² = 36 + 64 = 100</span>, så <span class=\"calc\">c = √100 = 10</span> cm."
+            hint: {
+              nb: "c² = 6² + 8².",
+              nn: "c² = 6² + 8².",
+              en: "c² = 6² + 8²."
+            },
+            explain: {
+              nb: "<span class=\"calc\">c² = 6² + 8² = 36 + 64 = 100</span>, så <span class=\"calc\">c = √100 = 10</span> cm.",
+              nn: "<span class=\"calc\">c² = 6² + 8² = 36 + 64 = 100</span>, så <span class=\"calc\">c = √100 = 10</span> cm.",
+              en: "<span class=\"calc\">c² = 6² + 8² = 36 + 64 = 100</span>, so <span class=\"calc\">c = √100 = 10</span> cm."
+            }
           }
         ]
       },
       {
-        name: "Begreper og regning",
-        about: "Kjenn igjen rette vinkler og kateter, og regn med kvadrattall.",
+        name: { nb: "Begreper og regning", nn: "Omgrep og rekning", en: "Words and numbers" },
+        about: {
+          nb: "Kjenn igjen rette vinkler og kateter, og regn med kvadrattall.",
+          nn: "Kjenn att rette vinklar og katetar, og rekn med kvadrattal.",
+          en: "Recognise right angles and legs, and work with square numbers."
+        },
         questions: [
           {
             type: "mc",
-            text: "Hvilken av trekantene er rettvinklet?",
+            text: {
+              nb: "Hvilken av trekantene er rettvinklet?",
+              nn: "Kva for ein av trekantane er rettvinkla?",
+              en: "Which of the triangles is right-angled?"
+            },
             svg: threeTriangles,
-            options: ["Trekant A", "Trekant B", "Trekant C"],
+            options: {
+              nb: ["Trekant A", "Trekant B", "Trekant C"],
+              nn: ["Trekant A", "Trekant B", "Trekant C"],
+              en: ["Triangle A", "Triangle B", "Triangle C"]
+            },
             answer: 1,
-            hint: "En rettvinklet trekant har én vinkel på 90°. Den er ofte merket med en liten firkant.",
-            explain: "Trekant B har en vinkel på 90°, merket med en liten firkant. Trekant A har bare vinkler på 60°, og trekant C har en vinkel på 120°."
+            hint: {
+              nb: "En rettvinklet trekant har én vinkel på 90°. Den er ofte merket med en liten firkant.",
+              nn: "Ein rettvinkla trekant har éin vinkel på 90°. Han er ofte merkt med ein liten firkant.",
+              en: "A right-angled triangle has one angle of 90°. It is often marked with a small square."
+            },
+            explain: {
+              nb: "Trekant B har en vinkel på 90°, merket med en liten firkant. Trekant A har bare vinkler på 60°, og trekant C har en vinkel på 120°.",
+              nn: "Trekant B har ein vinkel på 90°, merkt med ein liten firkant. Trekant A har berre vinklar på 60°, og trekant C har ein vinkel på 120°.",
+              en: "Triangle B has an angle of 90°, marked with a small square. Triangle A only has angles of 60°, and triangle C has an angle of 120°."
+            }
           },
           {
             type: "num",
-            text: "Kvadratet som er tegnet på hypotenusen, har arealet 49 cm². Hvor lang er hypotenusen c?",
+            text: {
+              nb: "Kvadratet som er tegnet på hypotenusen, har arealet 49 cm². Hvor lang er hypotenusen c?",
+              nn: "Kvadratet som er teikna på hypotenusen, har arealet 49 cm². Kor lang er hypotenusen c?",
+              en: "The square drawn on the hypotenuse has an area of 49 cm². How long is the hypotenuse c?"
+            },
             svg: squareOnHypotenuse,
+            see: 1,
             answer: 7, tol: 0.001, unit: "cm",
-            hint: "Arealet av et kvadrat er side · side. Hvilket tall ganger med seg selv blir 49?",
-            explain: "Arealet er <span class=\"calc\">c² = 49</span>, så <span class=\"calc\">c = √49 = 7</span> cm, fordi <span class=\"calc\">7 · 7 = 49</span>."
+            hint: {
+              nb: "Arealet av et kvadrat er side · side. Hvilket tall ganger med seg selv blir 49?",
+              nn: "Arealet av eit kvadrat er side · side. Kva for eit tal gonga med seg sjølv blir 49?",
+              en: "The area of a square is side · side. Which number times itself makes 49?"
+            },
+            explain: {
+              nb: "Arealet er <span class=\"calc\">c² = 49</span>, så <span class=\"calc\">c = √49 = 7</span> cm, fordi <span class=\"calc\">7 · 7 = 49</span>.",
+              nn: "Arealet er <span class=\"calc\">c² = 49</span>, så <span class=\"calc\">c = √49 = 7</span> cm, fordi <span class=\"calc\">7 · 7 = 49</span>.",
+              en: "The area is <span class=\"calc\">c² = 49</span>, so <span class=\"calc\">c = √49 = 7</span> cm, because <span class=\"calc\">7 · 7 = 49</span>."
+            }
           },
           {
             type: "tf",
-            text: "Påstand: Hypotenusen er alltid den lengste siden i en rettvinklet trekant.",
+            text: {
+              nb: "Påstand: Hypotenusen er alltid den lengste siden i en rettvinklet trekant.",
+              nn: "Påstand: Hypotenusen er alltid den lengste sida i ein rettvinkla trekant.",
+              en: "Statement: The hypotenuse is always the longest side of a right-angled triangle."
+            },
             answer: true,
-            hint: "Den største vinkelen i en trekant står rett overfor den lengste siden.",
-            explain: "Sant. Den rette vinkelen på 90° er den største vinkelen i trekanten, og hypotenusen ligger rett overfor den. Derfor er hypotenusen alltid lengst."
+            hint: {
+              nb: "Den største vinkelen i en trekant står rett overfor den lengste siden.",
+              nn: "Den største vinkelen i ein trekant står rett overfor den lengste sida.",
+              en: "The largest angle of a triangle is opposite the longest side."
+            },
+            explain: {
+              nb: "Sant. Den rette vinkelen på 90° er den største vinkelen i trekanten, og hypotenusen ligger rett overfor den. Derfor er hypotenusen alltid lengst.",
+              nn: "Sant. Den rette vinkelen på 90° er den største vinkelen i trekanten, og hypotenusen ligg rett overfor han. Difor er hypotenusen alltid lengst.",
+              en: "True. The right angle of 90° is the largest angle in the triangle, and the hypotenuse is opposite it. So the hypotenuse is always the longest side."
+            }
           },
           {
             type: "num",
-            text: "Katetene i en rettvinklet trekant er 8 cm og 15 cm. Hvor lang er hypotenusen c?",
+            text: {
+              nb: "Katetene i en rettvinklet trekant er 8 cm og 15 cm. Hvor lang er hypotenusen c?",
+              nn: "Katetane i ein rettvinkla trekant er 8 cm og 15 cm. Kor lang er hypotenusen c?",
+              en: "The legs of a right-angled triangle are 8 cm and 15 cm. How long is the hypotenuse c?"
+            },
             svg: () => triangle({ P: [60, 200], Q: [300, 200], R: [60, 72], pq: "15 cm", pr: "8 cm", qr: "c" }),
             answer: 17, tol: 0.001, unit: "cm",
-            hint: "c² = 8² + 15². Ta kvadratroten av svaret til slutt.",
-            explain: "<span class=\"calc\">c² = 8² + 15² = 64 + 225 = 289</span>, så <span class=\"calc\">c = √289 = 17</span> cm."
+            hint: {
+              nb: "c² = 8² + 15². Ta kvadratroten av svaret til slutt.",
+              nn: "c² = 8² + 15². Ta kvadratrota av svaret til slutt.",
+              en: "c² = 8² + 15². Take the square root of the answer at the end."
+            },
+            explain: {
+              nb: "<span class=\"calc\">c² = 8² + 15² = 64 + 225 = 289</span>, så <span class=\"calc\">c = √289 = 17</span> cm.",
+              nn: "<span class=\"calc\">c² = 8² + 15² = 64 + 225 = 289</span>, så <span class=\"calc\">c = √289 = 17</span> cm.",
+              en: "<span class=\"calc\">c² = 8² + 15² = 64 + 225 = 289</span>, so <span class=\"calc\">c = √289 = 17</span> cm."
+            }
           },
           {
             type: "multi",
-            text: "Hvilke sider er kateter i trekanten? Velg alle som passer.",
+            text: {
+              nb: "Hvilke sider er kateter i trekanten? Velg alle som passer.",
+              nn: "Kva for sider er katetar i trekanten? Vel alle som passar.",
+              en: "Which sides are legs in the triangle? Choose all that fit."
+            },
             svg: () => triangle({ P: [110, 50], Q: [310, 130], R: [62, 170], pq: "m", pr: "t", qr: "k", same: true }),
-            options: ["Side m", "Side t", "Side k"],
+            options: {
+              nb: ["Side m", "Side t", "Side k"],
+              nn: ["Side m", "Side t", "Side k"],
+              en: ["Side m", "Side t", "Side k"]
+            },
             answer: [0, 1],
-            hint: "Katetene er de to sidene som møtes i den rette vinkelen.",
-            explain: "Sidene m og t møtes i den rette vinkelen, så de er katetene. Side k ligger rett overfor den rette vinkelen og er hypotenusen."
+            hint: {
+              nb: "Katetene er de to sidene som møtes i den rette vinkelen.",
+              nn: "Katetane er dei to sidene som møtest i den rette vinkelen.",
+              en: "The legs are the two sides that meet at the right angle."
+            },
+            explain: {
+              nb: "Sidene m og t møtes i den rette vinkelen, så de er katetene. Side k ligger rett overfor den rette vinkelen og er hypotenusen.",
+              nn: "Sidene m og t møtest i den rette vinkelen, så dei er katetane. Side k ligg rett overfor den rette vinkelen og er hypotenusen.",
+              en: "Sides m and t meet at the right angle, so they are the legs. Side k is opposite the right angle and is the hypotenuse."
+            }
           }
         ]
       },
       {
-        name: "I hverdagen",
-        about: "Vindu, sykkeltur, hjørne, TV-skjerm og sklie.",
+        name: { nb: "I hverdagen", nn: "I kvardagen", en: "In everyday life" },
+        about: {
+          nb: "Vindu, sykkeltur, hjørne, TV-skjerm og sklie.",
+          nn: "Vindauge, sykkeltur, hjørne, TV-skjerm og sklie.",
+          en: "Window, bike ride, wall corner, TV screen and slide."
+        },
         questions: [
           {
             type: "num",
-            text: "Et vindu er 80 cm bredt og 60 cm høyt. Hvor lang er diagonalen d?",
+            text: {
+              nb: "Et vindu er 80 cm bredt og 60 cm høyt. Hvor lang er diagonalen d?",
+              nn: "Eit vindauge er 80 cm breitt og 60 cm høgt. Kor lang er diagonalen d?",
+              en: "A window is 80 cm wide and 60 cm high. How long is the diagonal d?"
+            },
             svg: windowPane,
             answer: 100, tol: 0.001, unit: "cm",
-            hint: "Diagonalen er hypotenusen. d² = 80² + 60².",
-            explain: "<span class=\"calc\">d² = 80² + 60² = 6400 + 3600 = 10 000</span>, så <span class=\"calc\">d = √10 000 = 100</span> cm."
+            hint: {
+              nb: "Diagonalen er hypotenusen. d² = 80² + 60².",
+              nn: "Diagonalen er hypotenusen. d² = 80² + 60².",
+              en: "The diagonal is the hypotenuse. d² = 80² + 60²."
+            },
+            explain: {
+              nb: "<span class=\"calc\">d² = 80² + 60² = 6400 + 3600 = 10 000</span>, så <span class=\"calc\">d = √10 000 = 100</span> cm.",
+              nn: "<span class=\"calc\">d² = 80² + 60² = 6400 + 3600 = 10 000</span>, så <span class=\"calc\">d = √10 000 = 100</span> cm.",
+              en: "<span class=\"calc\">d² = 80² + 60² = 6400 + 3600 = 10 000</span>, so <span class=\"calc\">d = √10 000 = 100</span> cm."
+            }
           },
           {
             type: "mc",
-            text: "Emma sykler 5 km rett nord og så 12 km rett øst. Hvor langt er hun fra start i luftlinje?",
+            text: {
+              nb: "Emma sykler 5 km rett nord og så 12 km rett øst. Hvor langt er hun fra start i luftlinje?",
+              nn: "Emma syklar 5 km rett nord og så 12 km rett aust. Kor langt er ho frå start i luftline?",
+              en: "Emma cycles 5 km due north and then 12 km due east. How far is she from the start in a straight line?"
+            },
             svg: bikeTrip,
-            options: ["17 km", "13 km", "7 km", "60 km"],
+            options: {
+              nb: ["17 km", "13 km", "7 km", "60 km"],
+              nn: ["17 km", "13 km", "7 km", "60 km"],
+              en: ["17 km", "13 km", "7 km", "60 km"]
+            },
             answer: 1,
-            hint: "Turen nord og turen øst er katetene. Luftlinja tilbake til start er hypotenusen.",
-            explain: "<span class=\"calc\">5² + 12² = 25 + 144 = 169</span>, og <span class=\"calc\">√169 = 13</span> km. 17 km er hvor langt hun syklet, ikke luftlinja."
+            hint: {
+              nb: "Turen nord og turen øst er katetene. Luftlinja tilbake til start er hypotenusen.",
+              nn: "Turen nord og turen aust er katetane. Luftlina tilbake til start er hypotenusen.",
+              en: "The ride north and the ride east are the legs. The straight line back to the start is the hypotenuse."
+            },
+            explain: {
+              nb: "<span class=\"calc\">5² + 12² = 25 + 144 = 169</span>, og <span class=\"calc\">√169 = 13</span> km. 17 km er hvor langt hun syklet, ikke luftlinja.",
+              nn: "<span class=\"calc\">5² + 12² = 25 + 144 = 169</span>, og <span class=\"calc\">√169 = 13</span> km. 17 km er kor langt ho sykla, ikkje luftlina.",
+              en: "<span class=\"calc\">5² + 12² = 25 + 144 = 169</span>, and <span class=\"calc\">√169 = 13</span> km. 17 km is how far she cycled, not the straight-line distance."
+            }
           },
           {
             type: "tf",
-            text: "En snekker måler 12 dm langs den ene veggen og 9 dm langs den andre. Avstanden mellom de to merkene er 15 dm. Påstand: Hjørnet er rett (90°).",
+            text: {
+              nb: "En snekker måler 12 dm langs den ene veggen og 9 dm langs den andre. Avstanden mellom de to merkene er 15 dm. Påstand: Hjørnet er rett (90°).",
+              nn: "Ein snikkar måler 12 dm langs den eine veggen og 9 dm langs den andre. Avstanden mellom dei to merka er 15 dm. Påstand: Hjørnet er rett (90°).",
+              en: "A carpenter measures 12 dm along one wall and 9 dm along the other. The distance between the two marks is 15 dm. Statement: The corner is square (90°)."
+            },
             svg: wallCorner,
             answer: true,
-            hint: "Sjekk om 9² + 12² er lik 15².",
-            explain: "Sant. <span class=\"calc\">9² + 12² = 81 + 144 = 225 = 15²</span>. Da er trekanten rettvinklet, og hjørnet er 90°. Håndverkere sjekker hjørner på denne måten."
+            hint: {
+              nb: "Sjekk om 9² + 12² er lik 15².",
+              nn: "Sjekk om 9² + 12² er lik 15².",
+              en: "Check whether 9² + 12² equals 15²."
+            },
+            explain: {
+              nb: "Sant. <span class=\"calc\">9² + 12² = 81 + 144 = 225 = 15²</span>. Da er trekanten rettvinklet, og hjørnet er 90°. Håndverkere sjekker hjørner på denne måten.",
+              nn: "Sant. <span class=\"calc\">9² + 12² = 81 + 144 = 225 = 15²</span>. Då er trekanten rettvinkla, og hjørnet er 90°. Handverkarar sjekkar hjørne på denne måten.",
+              en: "True. <span class=\"calc\">9² + 12² = 81 + 144 = 225 = 15²</span>. Then the triangle is right-angled, and the corner is 90°. Builders check corners this way."
+            }
           },
           {
             type: "mc",
-            text: "En TV-skjerm er 120 cm bred og 50 cm høy. Hvilken utregning gir lengden av diagonalen d?",
+            text: {
+              nb: "En TV-skjerm er 120 cm bred og 50 cm høy. Hvilken utregning gir lengden av diagonalen d?",
+              nn: "Ein TV-skjerm er 120 cm brei og 50 cm høg. Kva for ei utrekning gir lengda av diagonalen d?",
+              en: "A TV screen is 120 cm wide and 50 cm high. Which calculation gives the length of the diagonal d?"
+            },
             svg: tvScreen,
-            options: ["120 + 50", "120² + 50²", "√(120² + 50²)", "√(120 + 50)"],
+            options: {
+              nb: ["120 + 50", "120² + 50²", "√(120² + 50²)", "√(120 + 50)"],
+              nn: ["120 + 50", "120² + 50²", "√(120² + 50²)", "√(120 + 50)"],
+              en: ["120 + 50", "120² + 50²", "√(120² + 50²)", "√(120 + 50)"]
+            },
             answer: 2,
-            hint: "Kvadrer begge sidene og legg sammen. Det gir d². Hva må du gjøre for å få d?",
-            explain: "<span class=\"calc\">d² = 120² + 50²</span>, så <span class=\"calc\">d = √(120² + 50²) = √16 900 = 130</span> cm. Uten kvadratroten får du d², ikke d."
+            hint: {
+              nb: "Kvadrer begge sidene og legg sammen. Det gir d². Hva må du gjøre for å få d?",
+              nn: "Kvadrer begge sidene og legg saman. Det gir d². Kva må du gjere for å få d?",
+              en: "Square both sides and add. That gives d². What must you do to get d?"
+            },
+            explain: {
+              nb: "<span class=\"calc\">d² = 120² + 50²</span>, så <span class=\"calc\">d = √(120² + 50²) = √16 900 = 130</span> cm. Uten kvadratroten får du d², ikke d.",
+              nn: "<span class=\"calc\">d² = 120² + 50²</span>, så <span class=\"calc\">d = √(120² + 50²) = √16 900 = 130</span> cm. Utan kvadratrota får du d², ikkje d.",
+              en: "<span class=\"calc\">d² = 120² + 50²</span>, so <span class=\"calc\">d = √(120² + 50²) = √16 900 = 130</span> cm. Without the square root you get d², not d."
+            }
           },
           {
             type: "num",
-            text: "Trappa til en sklie er 1,2 m høy. Sklia ender 1,6 m fra trappa. Hvor lang er sklia?",
+            text: {
+              nb: "Trappa til en sklie er 1,2 m høy. Sklia ender 1,6 m fra trappa. Hvor lang er sklia?",
+              nn: "Trappa til ei sklie er 1,2 m høg. Sklia sluttar 1,6 m frå trappa. Kor lang er sklia?",
+              en: "The ladder up to a slide is 1.2 m high. The slide ends 1.6 m from the ladder. How long is the slide?"
+            },
             svg: slide,
             answer: 2, tol: 0.001, unit: "m",
-            hint: "Sklia er hypotenusen. Regn ut 1,2² + 1,6².",
-            explain: "<span class=\"calc\">1,2² + 1,6² = 1,44 + 2,56 = 4</span>, så sklia er <span class=\"calc\">√4 = 2</span> m."
+            hint: {
+              nb: "Sklia er hypotenusen. Regn ut 1,2² + 1,6².",
+              nn: "Sklia er hypotenusen. Rekn ut 1,2² + 1,6².",
+              en: "The slide is the hypotenuse. Work out 1.2² + 1.6²."
+            },
+            explain: {
+              nb: "<span class=\"calc\">1,2² + 1,6² = 1,44 + 2,56 = 4</span>, så sklia er <span class=\"calc\">√4 = 2</span> m.",
+              nn: "<span class=\"calc\">1,2² + 1,6² = 1,44 + 2,56 = 4</span>, så sklia er <span class=\"calc\">√4 = 2</span> m.",
+              en: "<span class=\"calc\">1.2² + 1.6² = 1.44 + 2.56 = 4</span>, so the slide is <span class=\"calc\">√4 = 2</span> m."
+            }
           }
         ]
 
@@ -932,148 +1174,367 @@ const LEVELS = [
     ]
   },
   {
-    name: "Nivå 2", tag: "Middels", color: "var(--l2)",
-    intro: "Finn en katet, avgjør om en trekant er rettvinklet, og bruk setningen i praktiske oppgaver.",
+    name: { nb: "Nivå 2", nn: "Nivå 2", en: "Level 2" },
+    tag: { nb: "Middels", nn: "Middels", en: "Medium" },
+    color: "var(--l2)",
+    intro: {
+      nb: "Finn en katet, avgjør om en trekant er rettvinklet, og bruk setningen i praktiske oppgaver.",
+      nn: "Finn ein katet, avgjer om ein trekant er rettvinkla, og bruk setninga i praktiske oppgåver.",
+      en: "Find a leg, decide whether a triangle is right-angled, and use the theorem in practical problems."
+    },
     sets: [
       {
-        name: "Kateter og praksis",
-        about: "Finn en katet, sjekk rette vinkler, stige, diagonal og avstand.",
+        name: { nb: "Kateter og praksis", nn: "Katetar og praksis", en: "Legs and practice" },
+        about: {
+          nb: "Finn en katet, sjekk rette vinkler, stige, diagonal og avstand.",
+          nn: "Finn ein katet, sjekk rette vinklar, stige, diagonal og avstand.",
+          en: "Find a leg, check right angles, a ladder, a diagonal and a distance."
+        },
         questions: [
           {
             type: "num",
-            text: "Hypotenusen er 13 cm og den ene kateten 5 cm. Hvor lang er den andre kateten?",
+            text: {
+              nb: "Hypotenusen er 13 cm og den ene kateten 5 cm. Hvor lang er den andre kateten?",
+              nn: "Hypotenusen er 13 cm og den eine kateten 5 cm. Kor lang er den andre kateten?",
+              en: "The hypotenuse is 13 cm and one leg is 5 cm. How long is the other leg?"
+            },
             svg: () => triangle({ P: [70, 200], Q: [290, 200], R: [70, 60], pq: "?", pr: "5 cm", qr: "13 cm" }),
             answer: 12, tol: 0.001, unit: "cm",
-            hint: "Når du leter etter en katet, trekker du fra: b² = c² − a².",
-            explain: "<span class=\"calc\">b² = 13² − 5² = 169 − 25 = 144</span>, så <span class=\"calc\">b = √144 = 12</span> cm."
+            hint: {
+              nb: "Når du leter etter en katet, trekker du fra: b² = c² − a².",
+              nn: "Når du leitar etter ein katet, trekkjer du frå: b² = c² − a².",
+              en: "When you look for a leg, you subtract: b² = c² − a²."
+            },
+            explain: {
+              nb: "<span class=\"calc\">b² = 13² − 5² = 169 − 25 = 144</span>, så <span class=\"calc\">b = √144 = 12</span> cm.",
+              nn: "<span class=\"calc\">b² = 13² − 5² = 169 − 25 = 144</span>, så <span class=\"calc\">b = √144 = 12</span> cm.",
+              en: "<span class=\"calc\">b² = 13² − 5² = 169 − 25 = 144</span>, so <span class=\"calc\">b = √144 = 12</span> cm."
+            }
           },
           {
             type: "multi",
-            text: "Hvilke trekanter med disse sidelengdene er rettvinklede? Velg alle som passer.",
-            options: ["5, 12 og 13", "6, 8 og 11", "8, 15 og 17", "4, 5 og 6"],
+            text: {
+              nb: "Hvilke trekanter med disse sidelengdene er rettvinklede? Velg alle som passer.",
+              nn: "Kva for trekantar med desse sidelengdene er rettvinkla? Vel alle som passar.",
+              en: "Which triangles with these side lengths are right-angled? Choose all that fit."
+            },
+            options: {
+              nb: ["5, 12 og 13", "6, 8 og 11", "8, 15 og 17", "4, 5 og 6"],
+              nn: ["5, 12 og 13", "6, 8 og 11", "8, 15 og 17", "4, 5 og 6"],
+              en: ["5, 12 and 13", "6, 8 and 11", "8, 15 and 17", "4, 5 and 6"]
+            },
             answer: [0, 2],
-            hint: "Sjekk om kvadratet av den lengste siden er lik summen av kvadratene av de to andre.",
-            explain: "<span class=\"calc\">25 + 144 = 169 = 13²</span> ✓ · <span class=\"calc\">36 + 64 = 100 ≠ 121</span> ✗ · <span class=\"calc\">64 + 225 = 289 = 17²</span> ✓ · <span class=\"calc\">16 + 25 = 41 ≠ 36</span> ✗"
+            see: 1,
+            hint: {
+              nb: "Sjekk om kvadratet av den lengste siden er lik summen av kvadratene av de to andre.",
+              nn: "Sjekk om kvadratet av den lengste sida er lik summen av kvadrata av dei to andre.",
+              en: "Check whether the square of the longest side equals the sum of the squares of the other two."
+            },
+            explain: {
+              nb: "<span class=\"calc\">25 + 144 = 169 = 13²</span> ✓ · <span class=\"calc\">36 + 64 = 100 ≠ 121</span> ✗ · <span class=\"calc\">64 + 225 = 289 = 17²</span> ✓ · <span class=\"calc\">16 + 25 = 41 ≠ 36</span> ✗",
+              nn: "<span class=\"calc\">25 + 144 = 169 = 13²</span> ✓ · <span class=\"calc\">36 + 64 = 100 ≠ 121</span> ✗ · <span class=\"calc\">64 + 225 = 289 = 17²</span> ✓ · <span class=\"calc\">16 + 25 = 41 ≠ 36</span> ✗",
+              en: "<span class=\"calc\">25 + 144 = 169 = 13²</span> ✓ · <span class=\"calc\">36 + 64 = 100 ≠ 121</span> ✗ · <span class=\"calc\">64 + 225 = 289 = 17²</span> ✓ · <span class=\"calc\">16 + 25 = 41 ≠ 36</span> ✗"
+            }
           },
           {
             type: "num",
-            text: "En stige på 5 m står mot en vegg. Foten står 1,4 m fra veggen. Hvor høyt opp på veggen når stigen?",
+            text: {
+              nb: "En stige på 5 m står mot en vegg. Foten står 1,4 m fra veggen. Hvor høyt opp på veggen når stigen?",
+              nn: "Ein stige på 5 m står mot ein vegg. Foten står 1,4 m frå veggen. Kor høgt opp på veggen når stigen?",
+              en: "A 5 m ladder leans against a wall. Its foot is 1.4 m from the wall. How high up the wall does the ladder reach?"
+            },
             svg: ladder,
             answer: 4.8, tol: 0.001, unit: "m",
-            hint: "Stigen er hypotenusen. h² = 5² − 1,4².",
-            explain: "<span class=\"calc\">h² = 5² − 1,4² = 25 − 1,96 = 23,04</span>, så <span class=\"calc\">h = √23,04 = 4,8</span> m."
+            hint: {
+              nb: "Stigen er hypotenusen. h² = 5² − 1,4².",
+              nn: "Stigen er hypotenusen. h² = 5² − 1,4².",
+              en: "The ladder is the hypotenuse. h² = 5² − 1.4²."
+            },
+            explain: {
+              nb: "<span class=\"calc\">h² = 5² − 1,4² = 25 − 1,96 = 23,04</span>, så <span class=\"calc\">h = √23,04 = 4,8</span> m.",
+              nn: "<span class=\"calc\">h² = 5² − 1,4² = 25 − 1,96 = 23,04</span>, så <span class=\"calc\">h = √23,04 = 4,8</span> m.",
+              en: "<span class=\"calc\">h² = 5² − 1.4² = 25 − 1.96 = 23.04</span>, so <span class=\"calc\">h = √23.04 = 4.8</span> m."
+            }
           },
           {
             type: "num",
-            text: "Et rektangel er 12 cm langt og 9 cm bredt. Hvor lang er diagonalen d?",
+            text: {
+              nb: "Et rektangel er 12 cm langt og 9 cm bredt. Hvor lang er diagonalen d?",
+              nn: "Eit rektangel er 12 cm langt og 9 cm breitt. Kor lang er diagonalen d?",
+              en: "A rectangle is 12 cm long and 9 cm wide. How long is the diagonal d?"
+            },
             svg: rectangle,
             answer: 15, tol: 0.001, unit: "cm",
-            hint: "Diagonalen deler rektangelet i to rettvinklede trekanter.",
-            explain: "<span class=\"calc\">d² = 12² + 9² = 144 + 81 = 225</span>, så <span class=\"calc\">d = √225 = 15</span> cm."
+            hint: {
+              nb: "Diagonalen deler rektangelet i to rettvinklede trekanter.",
+              nn: "Diagonalen deler rektangelet i to rettvinkla trekantar.",
+              en: "The diagonal splits the rectangle into two right-angled triangles."
+            },
+            explain: {
+              nb: "<span class=\"calc\">d² = 12² + 9² = 144 + 81 = 225</span>, så <span class=\"calc\">d = √225 = 15</span> cm.",
+              nn: "<span class=\"calc\">d² = 12² + 9² = 144 + 81 = 225</span>, så <span class=\"calc\">d = √225 = 15</span> cm.",
+              en: "<span class=\"calc\">d² = 12² + 9² = 144 + 81 = 225</span>, so <span class=\"calc\">d = √225 = 15</span> cm."
+            }
           },
           {
             type: "mc",
-            text: "Hva er avstanden mellom punktene A(1, 2) og B(7, 10)?",
+            text: {
+              nb: "Hva er avstanden mellom punktene A(1, 2) og B(7, 10)?",
+              nn: "Kva er avstanden mellom punkta A(1, 2) og B(7, 10)?",
+              en: "What is the distance between the points A(1, 2) and B(7, 10)?"
+            },
             svg: grid,
-            options: ["8", "10", "14", "√28"],
+            options: {
+              nb: ["8", "10", "14", "√28"],
+              nn: ["8", "10", "14", "√28"],
+              en: ["8", "10", "14", "√28"]
+            },
             answer: 1,
-            hint: "Tegn en rettvinklet trekant: hvor langt bortover og hvor langt oppover er det fra A til B?",
-            explain: "Bortover: <span class=\"calc\">7 − 1 = 6</span>. Oppover: <span class=\"calc\">10 − 2 = 8</span>. <span class=\"calc\">AB² = 6² + 8² = 100</span>, så <span class=\"calc\">AB = 10</span>."
+            hint: {
+              nb: "Tegn en rettvinklet trekant: hvor langt bortover og hvor langt oppover er det fra A til B?",
+              nn: "Teikn ein rettvinkla trekant: kor langt bortover og kor langt oppover er det frå A til B?",
+              en: "Draw a right-angled triangle: how far across and how far up is it from A to B?"
+            },
+            explain: {
+              nb: "Bortover: <span class=\"calc\">7 − 1 = 6</span>. Oppover: <span class=\"calc\">10 − 2 = 8</span>. <span class=\"calc\">AB² = 6² + 8² = 100</span>, så <span class=\"calc\">AB = 10</span>.",
+              nn: "Bortover: <span class=\"calc\">7 − 1 = 6</span>. Oppover: <span class=\"calc\">10 − 2 = 8</span>. <span class=\"calc\">AB² = 6² + 8² = 100</span>, så <span class=\"calc\">AB = 10</span>.",
+              en: "Across: <span class=\"calc\">7 − 1 = 6</span>. Up: <span class=\"calc\">10 − 2 = 8</span>. <span class=\"calc\">AB² = 6² + 8² = 100</span>, so <span class=\"calc\">AB = 10</span>."
+            }
           }
         ]
       },
       {
-        name: "Sjekk og mål",
-        about: "Sjekk rette vinkler, regn med desimaler og omkrets, og stol på tallene.",
+        name: { nb: "Sjekk og mål", nn: "Sjekk og mål", en: "Check and measure" },
+        about: {
+          nb: "Sjekk rette vinkler, regn med desimaler og omkrets, og stol på tallene.",
+          nn: "Sjekk rette vinklar, rekn med desimaltal og omkrins, og stol på tala.",
+          en: "Check right angles, work with decimals and perimeter, and trust the numbers."
+        },
         questions: [
           {
             type: "num",
-            text: "Hypotenusen er 41 cm og den ene kateten er 9 cm. Hvor lang er den andre kateten?",
+            text: {
+              nb: "Hypotenusen er 41 cm og den ene kateten er 9 cm. Hvor lang er den andre kateten?",
+              nn: "Hypotenusen er 41 cm og den eine kateten er 9 cm. Kor lang er den andre kateten?",
+              en: "The hypotenuse is 41 cm and one leg is 9 cm. How long is the other leg?"
+            },
             svg: () => triangle({ P: [70, 200], Q: [300, 200], R: [70, 148], pq: "?", pr: "9 cm", qr: "41 cm" }),
             answer: 40, tol: 0.001, unit: "cm",
-            hint: "Du leter etter en katet, så du trekker fra: b² = 41² − 9².",
-            explain: "<span class=\"calc\">b² = 41² − 9² = 1681 − 81 = 1600</span>, så <span class=\"calc\">b = √1600 = 40</span> cm."
+            hint: {
+              nb: "Du leter etter en katet, så du trekker fra: b² = 41² − 9².",
+              nn: "Du leitar etter ein katet, så du trekkjer frå: b² = 41² − 9².",
+              en: "You are looking for a leg, so you subtract: b² = 41² − 9²."
+            },
+            explain: {
+              nb: "<span class=\"calc\">b² = 41² − 9² = 1681 − 81 = 1600</span>, så <span class=\"calc\">b = √1600 = 40</span> cm.",
+              nn: "<span class=\"calc\">b² = 41² − 9² = 1681 − 81 = 1600</span>, så <span class=\"calc\">b = √1600 = 40</span> cm.",
+              en: "<span class=\"calc\">b² = 41² − 9² = 1681 − 81 = 1600</span>, so <span class=\"calc\">b = √1600 = 40</span> cm."
+            }
           },
           {
             type: "tf",
-            text: "En trekant har sidene 10 cm, 24 cm og 26 cm. Påstand: Trekanten er rettvinklet.",
+            text: {
+              nb: "En trekant har sidene 10 cm, 24 cm og 26 cm. Påstand: Trekanten er rettvinklet.",
+              nn: "Ein trekant har sidene 10 cm, 24 cm og 26 cm. Påstand: Trekanten er rettvinkla.",
+              en: "A triangle has sides of 10 cm, 24 cm and 26 cm. Statement: The triangle is right-angled."
+            },
             svg: () => triangle({ P: [70, 200], Q: [310, 200], R: [70, 100], pq: "24 cm", pr: "10 cm", qr: "26 cm", same: true, mark: false }),
             answer: true,
-            hint: "Sjekk om kvadratet av den lengste siden er lik summen av kvadratene av de to andre.",
-            explain: "Sant. <span class=\"calc\">10² + 24² = 100 + 576 = 676</span>, og <span class=\"calc\">26² = 676</span>. Da er trekanten rettvinklet, med den rette vinkelen rett overfor siden på 26 cm."
+            hint: {
+              nb: "Sjekk om kvadratet av den lengste siden er lik summen av kvadratene av de to andre.",
+              nn: "Sjekk om kvadratet av den lengste sida er lik summen av kvadrata av dei to andre.",
+              en: "Check whether the square of the longest side equals the sum of the squares of the other two."
+            },
+            explain: {
+              nb: "Sant. <span class=\"calc\">10² + 24² = 100 + 576 = 676</span>, og <span class=\"calc\">26² = 676</span>. Da er trekanten rettvinklet, med den rette vinkelen rett overfor siden på 26 cm.",
+              nn: "Sant. <span class=\"calc\">10² + 24² = 100 + 576 = 676</span>, og <span class=\"calc\">26² = 676</span>. Då er trekanten rettvinkla, med den rette vinkelen rett overfor sida på 26 cm.",
+              en: "True. <span class=\"calc\">10² + 24² = 100 + 576 = 676</span>, and <span class=\"calc\">26² = 676</span>. So the triangle is right-angled, with the right angle opposite the 26 cm side."
+            }
           },
           {
             type: "num",
-            text: "En flaggstang er 6 m høy. En wire går fra toppen av stanga til et feste i bakken 2,5 m fra foten. Hvor lang er wiren?",
+            text: {
+              nb: "En flaggstang er 6 m høy. En wire går fra toppen av stanga til et feste i bakken 2,5 m fra foten. Hvor lang er wiren?",
+              nn: "Ei flaggstong er 6 m høg. Ein wire går frå toppen av stonga til eit feste i bakken 2,5 m frå foten. Kor lang er wiren?",
+              en: "A flagpole is 6 m tall. A wire runs from the top of the pole to a point on the ground 2.5 m from its foot. How long is the wire?"
+            },
             svg: flagpole,
             answer: 6.5, tol: 0.001, unit: "m",
-            hint: "Wiren er hypotenusen. Regn ut 6² + 2,5².",
-            explain: "<span class=\"calc\">6² + 2,5² = 36 + 6,25 = 42,25</span>, så wiren er <span class=\"calc\">√42,25 = 6,5</span> m."
+            hint: {
+              nb: "Wiren er hypotenusen. Regn ut 6² + 2,5².",
+              nn: "Wiren er hypotenusen. Rekn ut 6² + 2,5².",
+              en: "The wire is the hypotenuse. Work out 6² + 2.5²."
+            },
+            explain: {
+              nb: "<span class=\"calc\">6² + 2,5² = 36 + 6,25 = 42,25</span>, så wiren er <span class=\"calc\">√42,25 = 6,5</span> m.",
+              nn: "<span class=\"calc\">6² + 2,5² = 36 + 6,25 = 42,25</span>, så wiren er <span class=\"calc\">√42,25 = 6,5</span> m.",
+              en: "<span class=\"calc\">6² + 2.5² = 36 + 6.25 = 42.25</span>, so the wire is <span class=\"calc\">√42.25 = 6.5</span> m."
+            }
           },
           {
             type: "mc",
-            text: "Katetene i en rettvinklet trekant er 15 cm og 20 cm. Hva er omkretsen av trekanten?",
+            text: {
+              nb: "Katetene i en rettvinklet trekant er 15 cm og 20 cm. Hva er omkretsen av trekanten?",
+              nn: "Katetane i ein rettvinkla trekant er 15 cm og 20 cm. Kva er omkrinsen av trekanten?",
+              en: "The legs of a right-angled triangle are 15 cm and 20 cm. What is the perimeter of the triangle?"
+            },
             svg: () => triangle({ P: [70, 200], Q: [310, 200], R: [70, 20], pq: "20 cm", pr: "15 cm", qr: "?" }),
-            options: ["35 cm", "60 cm", "25 cm", "150 cm"],
+            options: {
+              nb: ["35 cm", "60 cm", "25 cm", "150 cm"],
+              nn: ["35 cm", "60 cm", "25 cm", "150 cm"],
+              en: ["35 cm", "60 cm", "25 cm", "150 cm"]
+            },
             answer: 1,
-            hint: "Omkretsen er alle tre sidene lagt sammen. Finn hypotenusen først.",
-            explain: "<span class=\"calc\">c² = 15² + 20² = 225 + 400 = 625</span>, så <span class=\"calc\">c = 25</span> cm. Omkretsen er <span class=\"calc\">15 + 20 + 25 = 60</span> cm. 25 cm er bare hypotenusen."
+            hint: {
+              nb: "Omkretsen er alle tre sidene lagt sammen. Finn hypotenusen først.",
+              nn: "Omkrinsen er alle tre sidene lagde saman. Finn hypotenusen først.",
+              en: "The perimeter is all three sides added together. Find the hypotenuse first."
+            },
+            explain: {
+              nb: "<span class=\"calc\">c² = 15² + 20² = 225 + 400 = 625</span>, så <span class=\"calc\">c = 25</span> cm. Omkretsen er <span class=\"calc\">15 + 20 + 25 = 60</span> cm. 25 cm er bare hypotenusen.",
+              nn: "<span class=\"calc\">c² = 15² + 20² = 225 + 400 = 625</span>, så <span class=\"calc\">c = 25</span> cm. Omkrinsen er <span class=\"calc\">15 + 20 + 25 = 60</span> cm. 25 cm er berre hypotenusen.",
+              en: "<span class=\"calc\">c² = 15² + 20² = 225 + 400 = 625</span>, so <span class=\"calc\">c = 25</span> cm. The perimeter is <span class=\"calc\">15 + 20 + 25 = 60</span> cm. 25 cm is only the hypotenuse."
+            }
           },
           {
             type: "pick",
-            text: "Trekanten har sidene 20 cm, 21 cm og 29 cm, og den er rettvinklet. Figuren er ikke tegnet i målestokk. Klikk på hypotenusen.",
+            text: {
+              nb: "Trekanten har sidene 20 cm, 21 cm og 29 cm, og den er rettvinklet. Figuren er ikke tegnet i målestokk. Klikk på hypotenusen.",
+              nn: "Trekanten har sidene 20 cm, 21 cm og 29 cm, og han er rettvinkla. Figuren er ikkje teikna i målestokk. Klikk på hypotenusen.",
+              en: "The triangle has sides of 20 cm, 21 cm and 29 cm, and it is right-angled. The figure is not drawn to scale. Click the hypotenuse."
+            },
             svg: () => triangle({ P: [60, 190], Q: [310, 170], R: [150, 40], pq: "21 cm", pr: "29 cm", qr: "20 cm", pick: true, mark: false }),
             answer: "pr",
-            hint: "Figuren er ikke i målestokk, så stol på tallene. Hypotenusen er den lengste siden.",
-            explain: "<span class=\"calc\">20² + 21² = 400 + 441 = 841 = 29²</span>. Siden på 29 cm er hypotenusen, og den rette vinkelen ligger rett overfor den. På tegningen ser en annen side lengst ut, men figuren er ikke i målestokk."
+            hint: {
+              nb: "Figuren er ikke i målestokk, så stol på tallene. Hypotenusen er den lengste siden.",
+              nn: "Figuren er ikkje i målestokk, så stol på tala. Hypotenusen er den lengste sida.",
+              en: "The figure is not to scale, so trust the numbers. The hypotenuse is the longest side."
+            },
+            explain: {
+              nb: "<span class=\"calc\">20² + 21² = 400 + 441 = 841 = 29²</span>. Siden på 29 cm er hypotenusen, og den rette vinkelen ligger rett overfor den. På tegningen ser en annen side lengst ut, men figuren er ikke i målestokk.",
+              nn: "<span class=\"calc\">20² + 21² = 400 + 441 = 841 = 29²</span>. Sida på 29 cm er hypotenusen, og den rette vinkelen ligg rett overfor ho. På teikninga ser ei anna side lengst ut, men figuren er ikkje i målestokk.",
+              en: "<span class=\"calc\">20² + 21² = 400 + 441 = 841 = 29²</span>. The 29 cm side is the hypotenuse, and the right angle is opposite it. In the drawing another side looks longest, but the figure is not to scale."
+            }
           }
         ]
       },
       {
-        name: "Figurer og koordinater",
-        about: "Avstand i et koordinatsystem, kvadrat, rombe og rektangel.",
+        name: { nb: "Figurer og koordinater", nn: "Figurar og koordinatar", en: "Shapes and coordinates" },
+        about: {
+          nb: "Avstand i et koordinatsystem, kvadrat, rombe og rektangel.",
+          nn: "Avstand i eit koordinatsystem, kvadrat, rombe og rektangel.",
+          en: "Distance on a coordinate grid, square, rhombus and rectangle."
+        },
         questions: [
           {
             type: "num",
-            text: "Hva er avstanden mellom punktene A(2, 1) og B(7, 4)? Svar med én desimal.",
+            text: {
+              nb: "Hva er avstanden mellom punktene A(2, 1) og B(7, 4)? Svar med én desimal.",
+              nn: "Kva er avstanden mellom punkta A(2, 1) og B(7, 4)? Svar med éin desimal.",
+              en: "What is the distance between the points A(2, 1) and B(7, 4)? Give your answer to one decimal place."
+            },
             svg: () => grid([2, 1], [7, 4]),
             answer: Math.sqrt(34), tol: 0.06, unit: "",
-            hint: "Bortover er det 7 − 2. Oppover er det 4 − 1. Det er katetene.",
-            explain: "Bortover: <span class=\"calc\">5</span>. Oppover: <span class=\"calc\">3</span>. <span class=\"calc\">AB² = 5² + 3² = 25 + 9 = 34</span>, så <span class=\"calc\">AB = √34 ≈ 5,8</span>."
+            hint: {
+              nb: "Bortover er det 7 − 2. Oppover er det 4 − 1. Det er katetene.",
+              nn: "Bortover er det 7 − 2. Oppover er det 4 − 1. Det er katetane.",
+              en: "Across it is 7 − 2. Up it is 4 − 1. Those are the legs."
+            },
+            explain: {
+              nb: "Bortover: <span class=\"calc\">5</span>. Oppover: <span class=\"calc\">3</span>. <span class=\"calc\">AB² = 5² + 3² = 25 + 9 = 34</span>, så <span class=\"calc\">AB = √34 ≈ 5,8</span>.",
+              nn: "Bortover: <span class=\"calc\">5</span>. Oppover: <span class=\"calc\">3</span>. <span class=\"calc\">AB² = 5² + 3² = 25 + 9 = 34</span>, så <span class=\"calc\">AB = √34 ≈ 5,8</span>.",
+              en: "Across: <span class=\"calc\">5</span>. Up: <span class=\"calc\">3</span>. <span class=\"calc\">AB² = 5² + 3² = 25 + 9 = 34</span>, so <span class=\"calc\">AB = √34 ≈ 5.8</span>."
+            }
           },
           {
             type: "multi",
-            text: "Et kvadrat har side 4 cm. Hvilke av disse er lengden av diagonalen d? Velg alle som passer.",
+            text: {
+              nb: "Et kvadrat har side 4 cm. Hvilke av disse er lengden av diagonalen d? Velg alle som passer.",
+              nn: "Eit kvadrat har side 4 cm. Kva for nokre av desse er lengda av diagonalen d? Vel alle som passar.",
+              en: "A square has sides of 4 cm. Which of these are the length of the diagonal d? Choose all that fit."
+            },
             svg: squareSide,
-            options: ["√(4² + 4²) cm", "√32 cm", "8 cm", "omtrent 5,7 cm"],
+            options: {
+              nb: ["√(4² + 4²) cm", "√32 cm", "8 cm", "omtrent 5,7 cm"],
+              nn: ["√(4² + 4²) cm", "√32 cm", "8 cm", "omtrent 5,7 cm"],
+              en: ["√(4² + 4²) cm", "√32 cm", "8 cm", "about 5.7 cm"]
+            },
             answer: [0, 1, 3],
-            hint: "Diagonalen deler kvadratet i to rettvinklede trekanter med kateter på 4 cm.",
-            explain: "<span class=\"calc\">d² = 4² + 4² = 32</span>, så <span class=\"calc\">d = √32 ≈ 5,66</span> cm, altså omtrent 5,7 cm. 8 cm er to sider lagt sammen, ikke diagonalen."
+            hint: {
+              nb: "Diagonalen deler kvadratet i to rettvinklede trekanter med kateter på 4 cm.",
+              nn: "Diagonalen deler kvadratet i to rettvinkla trekantar med katetar på 4 cm.",
+              en: "The diagonal splits the square into two right-angled triangles with legs of 4 cm."
+            },
+            explain: {
+              nb: "<span class=\"calc\">d² = 4² + 4² = 32</span>, så <span class=\"calc\">d = √32 ≈ 5,66</span> cm, altså omtrent 5,7 cm. 8 cm er to sider lagt sammen, ikke diagonalen.",
+              nn: "<span class=\"calc\">d² = 4² + 4² = 32</span>, så <span class=\"calc\">d = √32 ≈ 5,66</span> cm, altså omtrent 5,7 cm. 8 cm er to sider lagde saman, ikkje diagonalen.",
+              en: "<span class=\"calc\">d² = 4² + 4² = 32</span>, so <span class=\"calc\">d = √32 ≈ 5.66</span> cm, that is about 5.7 cm. 8 cm is two sides added together, not the diagonal."
+            }
           },
           {
             type: "num",
-            text: "Diagonalene i en rombe er 32 cm og 24 cm. De står vinkelrett på hverandre og deler hverandre på midten. Hva er omkretsen av romben?",
+            text: {
+              nb: "Diagonalene i en rombe er 32 cm og 24 cm. De står vinkelrett på hverandre og deler hverandre på midten. Hva er omkretsen av romben?",
+              nn: "Diagonalane i ein rombe er 32 cm og 24 cm. Dei står vinkelrett på kvarandre og deler kvarandre på midten. Kva er omkrinsen av romben?",
+              en: "The diagonals of a rhombus are 32 cm and 24 cm. They are perpendicular and cut each other in half. What is the perimeter of the rhombus?"
+            },
             svg: rhombus,
             answer: 80, tol: 0.001, unit: "cm",
-            hint: "Halve diagonalene, 16 cm og 12 cm, er katetene. Hypotenusen er en side i romben.",
-            explain: "<span class=\"calc\">s² = 8² + 6² = 64 + 36 = 100</span>, så siden er <span class=\"calc\">s = 10</span> cm. Romben har fire like sider: <span class=\"calc\">4 · 10 = 40</span> cm."
+            hint: {
+              nb: "Halve diagonalene, 16 cm og 12 cm, er katetene. Hypotenusen er en side i romben.",
+              nn: "Halve diagonalane, 16 cm og 12 cm, er katetane. Hypotenusen er ei side i romben.",
+              en: "Half the diagonals, 16 cm and 12 cm, are the legs. The hypotenuse is a side of the rhombus."
+            },
+            explain: {
+              nb: "<span class=\"calc\">s² = 16² + 12² = 256 + 144 = 400</span>, så siden er <span class=\"calc\">s = 20</span> cm. Romben har fire like lange sider: <span class=\"calc\">4 · 20 = 80</span> cm.",
+              nn: "<span class=\"calc\">s² = 16² + 12² = 256 + 144 = 400</span>, så sida er <span class=\"calc\">s = 20</span> cm. Romben har fire like lange sider: <span class=\"calc\">4 · 20 = 80</span> cm.",
+              en: "<span class=\"calc\">s² = 16² + 12² = 256 + 144 = 400</span>, so the side is <span class=\"calc\">s = 20</span> cm. A rhombus has four equal sides: <span class=\"calc\">4 · 20 = 80</span> cm."
+            }
           },
           {
             type: "mc",
-            text: "Et rektangel er 12 cm høyt og har en diagonal på 37 cm. Hva er arealet?",
+            text: {
+              nb: "Et rektangel er 12 cm høyt og har en diagonal på 37 cm. Hva er arealet?",
+              nn: "Eit rektangel er 12 cm høgt og har ein diagonal på 37 cm. Kva er arealet?",
+              en: "A rectangle is 12 cm high and has a diagonal of 37 cm. What is its area?"
+            },
             svg: () => rectangle("?", "12 cm", "37 cm"),
-            options: ["420 cm²", "444 cm²", "210 cm²", "840 cm²"],
+            options: {
+              nb: ["420 cm²", "444 cm²", "210 cm²", "840 cm²"],
+              nn: ["420 cm²", "444 cm²", "210 cm²", "840 cm²"],
+              en: ["420 cm²", "444 cm²", "210 cm²", "840 cm²"]
+            },
             answer: 0,
-            hint: "Finn bredden først med Pytagoras. Areal = bredde · høyde.",
-            explain: "<span class=\"calc\">b² = 37² − 12² = 1369 − 144 = 1225</span>, så <span class=\"calc\">b = 35</span> cm. Arealet er <span class=\"calc\">35 · 12 = 420</span> cm². 444 cm² får du hvis du ganger med diagonalen."
+            hint: {
+              nb: "Finn bredden først med Pytagoras. Areal = bredde · høyde.",
+              nn: "Finn breidda først med Pytagoras. Areal = breidd · høgd.",
+              en: "Find the width first with Pythagoras. Area = width · height."
+            },
+            explain: {
+              nb: "<span class=\"calc\">b² = 37² − 12² = 1369 − 144 = 1225</span>, så <span class=\"calc\">b = 35</span> cm. Arealet er <span class=\"calc\">35 · 12 = 420</span> cm². 444 cm² får du hvis du ganger med diagonalen.",
+              nn: "<span class=\"calc\">b² = 37² − 12² = 1369 − 144 = 1225</span>, så <span class=\"calc\">b = 35</span> cm. Arealet er <span class=\"calc\">35 · 12 = 420</span> cm². 444 cm² får du om du gongar med diagonalen.",
+              en: "<span class=\"calc\">b² = 37² − 12² = 1369 − 144 = 1225</span>, so <span class=\"calc\">b = 35</span> cm. The area is <span class=\"calc\">35 · 12 = 420</span> cm². You get 444 cm² if you multiply by the diagonal."
+            }
           },
           {
             type: "tf",
-            text: "Påstand: I en rettvinklet trekant med to kateter på 5 cm er hypotenusen 10 cm.",
+            text: {
+              nb: "Påstand: I en rettvinklet trekant med to kateter på 5 cm er hypotenusen 10 cm.",
+              nn: "Påstand: I ein rettvinkla trekant med to katetar på 5 cm er hypotenusen 10 cm.",
+              en: "Statement: In a right-angled triangle with two legs of 5 cm, the hypotenuse is 10 cm."
+            },
             svg: () => triangle({ P: [90, 200], Q: [250, 200], R: [90, 40], pq: "5 cm", pr: "5 cm", qr: "?" }),
             answer: false,
-            hint: "Regn ut 5² + 5² og ta kvadratroten. Er det det samme som 5 + 5?",
-            explain: "Usant. <span class=\"calc\">c² = 5² + 5² = 50</span>, så <span class=\"calc\">c = √50 ≈ 7,1</span> cm. Hypotenusen er alltid kortere enn de to katetene lagt sammen."
+            hint: {
+              nb: "Regn ut 5² + 5² og ta kvadratroten. Er det det samme som 5 + 5?",
+              nn: "Rekn ut 5² + 5² og ta kvadratrota. Er det det same som 5 + 5?",
+              en: "Work out 5² + 5² and take the square root. Is it the same as 5 + 5?"
+            },
+            explain: {
+              nb: "Usant. <span class=\"calc\">c² = 5² + 5² = 50</span>, så <span class=\"calc\">c = √50 ≈ 7,1</span> cm. Hypotenusen er alltid kortere enn de to katetene lagt sammen.",
+              nn: "Usant. <span class=\"calc\">c² = 5² + 5² = 50</span>, så <span class=\"calc\">c = √50 ≈ 7,1</span> cm. Hypotenusen er alltid kortare enn dei to katetane lagde saman.",
+              en: "False. <span class=\"calc\">c² = 5² + 5² = 50</span>, so <span class=\"calc\">c = √50 ≈ 7.1</span> cm. The hypotenuse is always shorter than the two legs added together."
+            }
           }
         ]
 
@@ -1081,148 +1542,364 @@ const LEVELS = [
     ]
   },
   {
-    name: "Nivå 3", tag: "Vanskelig", color: "var(--l3)",
-    intro: "Oppgaver i flere steg, på nivå med karakter 5: høyder, areal, romdiagonal og ligninger.",
+    name: { nb: "Nivå 3", nn: "Nivå 3", en: "Level 3" },
+    tag: { nb: "Vanskelig", nn: "Vanskeleg", en: "Hard" },
+    color: "var(--l3)",
+    intro: {
+      nb: "Oppgaver i flere steg, på nivå med karakter 5: høyder, areal, romdiagonal og ligninger.",
+      nn: "Oppgåver i fleire steg, på nivå med karakter 5: høgder, areal, romdiagonal og likningar.",
+      en: "Problems in several steps, at the level of grade 5 of 6: heights, area, space diagonals and equations."
+    },
     sets: [
       {
-        name: "Flere steg",
-        about: "Høyder, areal, romdiagonal og ligninger.",
+        name: { nb: "Flere steg", nn: "Fleire steg", en: "Several steps" },
+        about: {
+          nb: "Høyder, areal, romdiagonal og ligninger.",
+          nn: "Høgder, areal, romdiagonal og likningar.",
+          en: "Heights, area, space diagonals and equations."
+        },
         questions: [
           {
             type: "num",
-            text: "En likesidet trekant har sider på 10 cm. Finn høyden h. Svar med én desimal.",
+            text: {
+              nb: "En likesidet trekant har sider på 10 cm. Finn høyden h. Svar med én desimal.",
+              nn: "Ein likesida trekant har sider på 10 cm. Finn høgda h. Svar med éin desimal.",
+              en: "An equilateral triangle has sides of 10 cm. Find the height h. Give your answer to one decimal place."
+            },
             svg: equilateral,
             answer: Math.sqrt(75), tol: 0.06, unit: "cm",
-            hint: "Høyden deler grunnlinjen i to like deler på 5 cm. Bruk den ene halvdelen.",
-            explain: "<span class=\"calc\">h² = 10² − 5² = 100 − 25 = 75</span>, så <span class=\"calc\">h = √75 ≈ 8,7</span> cm."
+            hint: {
+              nb: "Høyden deler grunnlinjen i to like deler på 5 cm. Bruk den ene halvdelen.",
+              nn: "Høgda deler grunnlinja i to like delar på 5 cm. Bruk den eine halvdelen.",
+              en: "The height splits the base into two equal parts of 5 cm. Use one half."
+            },
+            explain: {
+              nb: "<span class=\"calc\">h² = 10² − 5² = 100 − 25 = 75</span>, så <span class=\"calc\">h = √75 ≈ 8,7</span> cm.",
+              nn: "<span class=\"calc\">h² = 10² − 5² = 100 − 25 = 75</span>, så <span class=\"calc\">h = √75 ≈ 8,7</span> cm.",
+              en: "<span class=\"calc\">h² = 10² − 5² = 100 − 25 = 75</span>, so <span class=\"calc\">h = √75 ≈ 8.7</span> cm."
+            }
           },
           {
             type: "num",
-            text: "En eske er 12 dm lang, 4 dm bred og 3 dm høy. Hvor lang er romdiagonalen r, fra et nedre hjørne til motsatt øvre hjørne?",
+            text: {
+              nb: "En eske er 12 dm lang, 4 dm bred og 3 dm høy. Hvor lang er romdiagonalen r, fra et nedre hjørne til motsatt øvre hjørne?",
+              nn: "Ei eske er 12 dm lang, 4 dm brei og 3 dm høg. Kor lang er romdiagonalen r, frå eit nedre hjørne til motsett øvre hjørne?",
+              en: "A box is 12 dm long, 4 dm wide and 3 dm high. How long is the space diagonal r, from a bottom corner to the opposite top corner?"
+            },
             svg: box,
             answer: 13, tol: 0.001, unit: "dm",
-            hint: "Først diagonalen i bunnen (12 og 4). Den og høyden 3 er katetene i en ny trekant.",
-            explain: "Bunnen: <span class=\"calc\">d² = 12² + 4² = 160</span>. Romdiagonalen: <span class=\"calc\">r² = d² + 3² = 160 + 9 = 169</span>, så <span class=\"calc\">r = 13</span> dm."
+            hint: {
+              nb: "Først diagonalen i bunnen (12 og 4). Den og høyden 3 er katetene i en ny trekant.",
+              nn: "Først diagonalen i botnen (12 og 4). Han og høgda 3 er katetane i ein ny trekant.",
+              en: "First the diagonal of the bottom (12 and 4). That and the height 3 are the legs of a new triangle."
+            },
+            explain: {
+              nb: "Bunnen: <span class=\"calc\">d² = 12² + 4² = 160</span>. Romdiagonalen: <span class=\"calc\">r² = d² + 3² = 160 + 9 = 169</span>, så <span class=\"calc\">r = 13</span> dm.",
+              nn: "Botnen: <span class=\"calc\">d² = 12² + 4² = 160</span>. Romdiagonalen: <span class=\"calc\">r² = d² + 3² = 160 + 9 = 169</span>, så <span class=\"calc\">r = 13</span> dm.",
+              en: "The bottom: <span class=\"calc\">d² = 12² + 4² = 160</span>. The space diagonal: <span class=\"calc\">r² = d² + 3² = 160 + 9 = 169</span>, so <span class=\"calc\">r = 13</span> dm."
+            }
           },
           {
             type: "num",
-            text: "En likebeint trekant har to sider på 13 cm og grunnlinje 10 cm. Hva er arealet?",
+            text: {
+              nb: "En likebeint trekant har to sider på 13 cm og grunnlinje 10 cm. Hva er arealet?",
+              nn: "Ein likebeint trekant har to sider på 13 cm og grunnlinje 10 cm. Kva er arealet?",
+              en: "An isosceles triangle has two sides of 13 cm and a base of 10 cm. What is its area?"
+            },
             svg: isosceles,
+            see: 0,
             answer: 60, tol: 0.001, unit: "cm²",
-            hint: "Finn høyden først: den deler grunnlinjen i to på 5 cm. Areal = g · h / 2.",
-            explain: "<span class=\"calc\">h² = 13² − 5² = 144</span>, så <span class=\"calc\">h = 12</span>. Areal: <span class=\"calc\">10 · 12 / 2 = 60</span> cm²."
+            hint: {
+              nb: "Finn høyden først: den deler grunnlinjen i to på 5 cm. Areal = g · h / 2.",
+              nn: "Finn høgda først: ho deler grunnlinja i to på 5 cm. Areal = g · h / 2.",
+              en: "Find the height first: it splits the base into two parts of 5 cm. Area = base · height / 2."
+            },
+            explain: {
+              nb: "<span class=\"calc\">h² = 13² − 5² = 144</span>, så <span class=\"calc\">h = 12</span>. Areal: <span class=\"calc\">10 · 12 / 2 = 60</span> cm².",
+              nn: "<span class=\"calc\">h² = 13² − 5² = 144</span>, så <span class=\"calc\">h = 12</span>. Areal: <span class=\"calc\">10 · 12 / 2 = 60</span> cm².",
+              en: "<span class=\"calc\">h² = 13² − 5² = 144</span>, so <span class=\"calc\">h = 12</span>. Area: <span class=\"calc\">10 · 12 / 2 = 60</span> cm²."
+            }
           },
           {
             type: "mc",
-            text: "Diagonalen i et kvadrat er 10 cm. Hva er arealet av kvadratet?",
+            text: {
+              nb: "Diagonalen i et kvadrat er 10 cm. Hva er arealet av kvadratet?",
+              nn: "Diagonalen i eit kvadrat er 10 cm. Kva er arealet av kvadratet?",
+              en: "The diagonal of a square is 10 cm. What is the area of the square?"
+            },
             svg: square,
-            options: ["25 cm²", "50 cm²", "70,7 cm²", "100 cm²"],
+            options: {
+              nb: ["25 cm²", "50 cm²", "70,7 cm²", "100 cm²"],
+              nn: ["25 cm²", "50 cm²", "70,7 cm²", "100 cm²"],
+              en: ["25 cm²", "50 cm²", "70.7 cm²", "100 cm²"]
+            },
             answer: 1,
-            hint: "Sidene er like: s² + s² = 10². Arealet er s².",
-            explain: "<span class=\"calc\">s² + s² = 10²</span> gir <span class=\"calc\">2s² = 100</span>, så <span class=\"calc\">s² = 50</span>. Arealet er <span class=\"calc\">s² = 50</span> cm². Du trenger ikke finne s."
+            hint: {
+              nb: "Sidene er like: s² + s² = 10². Arealet er s².",
+              nn: "Sidene er like: s² + s² = 10². Arealet er s².",
+              en: "The sides are equal: s² + s² = 10². The area is s²."
+            },
+            explain: {
+              nb: "<span class=\"calc\">s² + s² = 10²</span> gir <span class=\"calc\">2s² = 100</span>, så <span class=\"calc\">s² = 50</span>. Arealet er <span class=\"calc\">s² = 50</span> cm². Du trenger ikke finne s.",
+              nn: "<span class=\"calc\">s² + s² = 10²</span> gir <span class=\"calc\">2s² = 100</span>, så <span class=\"calc\">s² = 50</span>. Arealet er <span class=\"calc\">s² = 50</span> cm². Du treng ikkje finne s.",
+              en: "<span class=\"calc\">s² + s² = 10²</span> gives <span class=\"calc\">2s² = 100</span>, so <span class=\"calc\">s² = 50</span>. The area is <span class=\"calc\">s² = 50</span> cm². You do not need to find s."
+            }
           },
           {
             type: "num",
-            text: "I en rettvinklet trekant er den ene kateten dobbelt så lang som den andre. Hypotenusen er 10 cm. Hva er arealet av trekanten?",
+            text: {
+              nb: "I en rettvinklet trekant er den ene kateten dobbelt så lang som den andre. Hypotenusen er 10 cm. Hva er arealet av trekanten?",
+              nn: "I ein rettvinkla trekant er den eine kateten dobbelt så lang som den andre. Hypotenusen er 10 cm. Kva er arealet av trekanten?",
+              en: "In a right-angled triangle, one leg is twice as long as the other. The hypotenuse is 10 cm. What is the area of the triangle?"
+            },
             svg: () => triangle({ P: [60, 200], Q: [300, 200], R: [60, 80], pq: "2x", pr: "x", qr: "10 cm" }),
+            see: 0,
             answer: 20, tol: 0.001, unit: "cm²",
-            hint: "Sett opp x² + (2x)² = 10². Arealet er x · 2x / 2 = x².",
-            explain: "<span class=\"calc\">x² + 4x² = 100</span> gir <span class=\"calc\">5x² = 100</span>, så <span class=\"calc\">x² = 20</span>. Arealet er <span class=\"calc\">x · 2x / 2 = x² = 20</span> cm²."
+            hint: {
+              nb: "Sett opp x² + (2x)² = 10². Arealet er x · 2x / 2 = x².",
+              nn: "Set opp x² + (2x)² = 10². Arealet er x · 2x / 2 = x².",
+              en: "Set up x² + (2x)² = 10². The area is x · 2x / 2 = x²."
+            },
+            explain: {
+              nb: "<span class=\"calc\">x² + 4x² = 100</span> gir <span class=\"calc\">5x² = 100</span>, så <span class=\"calc\">x² = 20</span>. Arealet er <span class=\"calc\">x · 2x / 2 = x² = 20</span> cm².",
+              nn: "<span class=\"calc\">x² + 4x² = 100</span> gir <span class=\"calc\">5x² = 100</span>, så <span class=\"calc\">x² = 20</span>. Arealet er <span class=\"calc\">x · 2x / 2 = x² = 20</span> cm².",
+              en: "<span class=\"calc\">x² + 4x² = 100</span> gives <span class=\"calc\">5x² = 100</span>, so <span class=\"calc\">x² = 20</span>. The area is <span class=\"calc\">x · 2x / 2 = x² = 20</span> cm²."
+            }
           }
         ]
       },
       {
-        name: "Algebra og former",
-        about: "Ligninger, uttrykk med bokstaver, trapes, kvadratrøtter og kjegle.",
+        name: { nb: "Algebra og former", nn: "Algebra og former", en: "Algebra and shapes" },
+        about: {
+          nb: "Ligninger, uttrykk med bokstaver, trapes, kvadratrøtter og kjegle.",
+          nn: "Likningar, uttrykk med bokstavar, trapes, kvadratrøter og kjegle.",
+          en: "Equations, expressions with letters, a trapezium, square roots and a cone."
+        },
         questions: [
           {
             type: "num",
-            text: "Katetene i en rettvinklet trekant er 6 cm og x cm. Hypotenusen er x + 2 cm. Finn x.",
+            text: {
+              nb: "Katetene i en rettvinklet trekant er 6 cm og x cm. Hypotenusen er x + 2 cm. Finn x.",
+              nn: "Katetane i ein rettvinkla trekant er 6 cm og x cm. Hypotenusen er x + 2 cm. Finn x.",
+              en: "The legs of a right-angled triangle are 6 cm and x cm. The hypotenuse is x + 2 cm. Find x."
+            },
             svg: () => triangle({ P: [60, 200], Q: [300, 200], R: [60, 20], pq: "x", pr: "6 cm", qr: "x + 2" }),
             answer: 8, tol: 0.001, unit: "cm",
-            hint: "Sett opp 6² + x² = (x + 2)². Gang ut parentesen: (x + 2)² = x² + 4x + 4. Da forsvinner x².",
-            explain: "<span class=\"calc\">36 + x² = x² + 4x + 4</span>. Trekk fra x² på begge sider: <span class=\"calc\">36 = 4x + 4</span>, så <span class=\"calc\">4x = 32</span> og <span class=\"calc\">x = 8</span>. Sjekk: <span class=\"calc\">6² + 8² = 100 = 10²</span>."
+            hint: {
+              nb: "Sett opp 6² + x² = (x + 2)². Gang ut parentesen: (x + 2)² = x² + 4x + 4. Da forsvinner x².",
+              nn: "Set opp 6² + x² = (x + 2)². Gong ut parentesen: (x + 2)² = x² + 4x + 4. Då forsvinn x².",
+              en: "Set up 6² + x² = (x + 2)². Expand the brackets: (x + 2)² = x² + 4x + 4. Then x² cancels out."
+            },
+            explain: {
+              nb: "<span class=\"calc\">36 + x² = x² + 4x + 4</span>. Trekk fra x² på begge sider: <span class=\"calc\">36 = 4x + 4</span>, så <span class=\"calc\">4x = 32</span> og <span class=\"calc\">x = 8</span>. Sjekk: <span class=\"calc\">6² + 8² = 100 = 10²</span>.",
+              nn: "<span class=\"calc\">36 + x² = x² + 4x + 4</span>. Trekk frå x² på begge sider: <span class=\"calc\">36 = 4x + 4</span>, så <span class=\"calc\">4x = 32</span> og <span class=\"calc\">x = 8</span>. Sjekk: <span class=\"calc\">6² + 8² = 100 = 10²</span>.",
+              en: "<span class=\"calc\">36 + x² = x² + 4x + 4</span>. Subtract x² from both sides: <span class=\"calc\">36 = 4x + 4</span>, so <span class=\"calc\">4x = 32</span> and <span class=\"calc\">x = 8</span>. Check: <span class=\"calc\">6² + 8² = 100 = 10²</span>."
+            }
           },
           {
             type: "mc",
-            text: "En likesidet trekant har side s. Hvilket uttrykk gir høyden h?",
+            text: {
+              nb: "En likesidet trekant har side s. Hvilket uttrykk gir høyden h?",
+              nn: "Ein likesida trekant har side s. Kva for eit uttrykk gir høgda h?",
+              en: "An equilateral triangle has side s. Which expression gives the height h?"
+            },
             svg: () => equilateral("s", "s/2"),
-            options: ["s/2", "√(s² + (s/2)²)", "√(s² − (s/2)²)", "s − s/2"],
+            options: {
+              nb: ["s/2", "√(s² + (s/2)²)", "√(s² − (s/2)²)", "s − s/2"],
+              nn: ["s/2", "√(s² + (s/2)²)", "√(s² − (s/2)²)", "s − s/2"],
+              en: ["s/2", "√(s² + (s/2)²)", "√(s² − (s/2)²)", "s − s/2"]
+            },
             answer: 2,
-            hint: "Høyden deler trekanten i to rettvinklede trekanter. Siden s er hypotenusen, og s/2 er den ene kateten.",
-            explain: "<span class=\"calc\">h² + (s/2)² = s²</span>, så <span class=\"calc\">h = √(s² − (s/2)²)</span>. Det kan forenkles til <span class=\"calc\">h = (√3 / 2) · s ≈ 0,87 · s</span>."
+            hint: {
+              nb: "Høyden deler trekanten i to rettvinklede trekanter. Siden s er hypotenusen, og s/2 er den ene kateten.",
+              nn: "Høgda deler trekanten i to rettvinkla trekantar. Sida s er hypotenusen, og s/2 er den eine kateten.",
+              en: "The height splits the triangle into two right-angled triangles. The side s is the hypotenuse, and s/2 is one leg."
+            },
+            explain: {
+              nb: "<span class=\"calc\">h² + (s/2)² = s²</span>, så <span class=\"calc\">h = √(s² − (s/2)²)</span>. Det kan forenkles til <span class=\"calc\">h = (√3 / 2) · s ≈ 0,87 · s</span>.",
+              nn: "<span class=\"calc\">h² + (s/2)² = s²</span>, så <span class=\"calc\">h = √(s² − (s/2)²)</span>. Det kan forenklast til <span class=\"calc\">h = (√3 / 2) · s ≈ 0,87 · s</span>.",
+              en: "<span class=\"calc\">h² + (s/2)² = s²</span>, so <span class=\"calc\">h = √(s² − (s/2)²)</span>. It can be simplified to <span class=\"calc\">h = (√3 / 2) · s ≈ 0.87 · s</span>."
+            }
           },
           {
             type: "num",
-            text: "Et likebeint trapes har parallelle sider på 5 cm og 23 cm. Beina er 15 cm. Hva er arealet?",
+            text: {
+              nb: "Et likebeint trapes har parallelle sider på 5 cm og 23 cm. Beina er 15 cm. Hva er arealet?",
+              nn: "Eit likebeint trapes har parallelle sider på 5 cm og 23 cm. Beina er 15 cm. Kva er arealet?",
+              en: "An isosceles trapezium has parallel sides of 5 cm and 23 cm. The two slanted sides are 15 cm. What is its area?"
+            },
             svg: trapezoid,
             answer: 168, tol: 0.001, unit: "cm²",
-            hint: "Den lange siden stikker (23 − 5) / 2 = 9 cm ut på hver side. Finn høyden, og bruk arealet av et trapes: (a + b) · h / 2.",
-            explain: "<span class=\"calc\">h² = 15² − 9² = 225 − 81 = 144</span>, så <span class=\"calc\">h = 12</span> cm. Arealet er <span class=\"calc\">(5 + 23) · 12 / 2 = 168</span> cm²."
+            hint: {
+              nb: "Den lange siden stikker (23 − 5) / 2 = 9 cm ut på hver side. Finn høyden, og bruk arealet av et trapes: (a + b) · h / 2.",
+              nn: "Den lange sida stikk (23 − 5) / 2 = 9 cm ut på kvar side. Finn høgda, og bruk arealet av eit trapes: (a + b) · h / 2.",
+              en: "The long side sticks out (23 − 5) / 2 = 9 cm on each side. Find the height, and use the area of a trapezium: (a + b) · h / 2."
+            },
+            explain: {
+              nb: "<span class=\"calc\">h² = 15² − 9² = 225 − 81 = 144</span>, så <span class=\"calc\">h = 12</span> cm. Arealet er <span class=\"calc\">(5 + 23) · 12 / 2 = 168</span> cm².",
+              nn: "<span class=\"calc\">h² = 15² − 9² = 225 − 81 = 144</span>, så <span class=\"calc\">h = 12</span> cm. Arealet er <span class=\"calc\">(5 + 23) · 12 / 2 = 168</span> cm².",
+              en: "<span class=\"calc\">h² = 15² − 9² = 225 − 81 = 144</span>, so <span class=\"calc\">h = 12</span> cm. The area is <span class=\"calc\">(5 + 23) · 12 / 2 = 168</span> cm²."
+            }
           },
           {
             type: "tf",
-            text: "En trekant har sidene 1, √3 og 2. Påstand: Trekanten er rettvinklet.",
+            text: {
+              nb: "En trekant har sidene 1, √3 og 2. Påstand: Trekanten er rettvinklet.",
+              nn: "Ein trekant har sidene 1, √3 og 2. Påstand: Trekanten er rettvinkla.",
+              en: "A triangle has sides 1, √3 and 2. Statement: The triangle is right-angled."
+            },
             svg: () => triangle({ P: [70, 200], Q: [278, 200], R: [70, 80], pq: "√3", pr: "1", qr: "2", same: true, mark: false }),
             answer: true,
-            hint: "(√3)² = 3. Sjekk om 1² + (√3)² er lik 2².",
-            explain: "Sant. <span class=\"calc\">1² + (√3)² = 1 + 3 = 4 = 2²</span>. Den rette vinkelen ligger mellom sidene 1 og √3. Trekanten er halvparten av en likesidet trekant med side 2."
+            hint: {
+              nb: "(√3)² = 3. Sjekk om 1² + (√3)² er lik 2².",
+              nn: "(√3)² = 3. Sjekk om 1² + (√3)² er lik 2².",
+              en: "(√3)² = 3. Check whether 1² + (√3)² equals 2²."
+            },
+            explain: {
+              nb: "Sant. <span class=\"calc\">1² + (√3)² = 1 + 3 = 4 = 2²</span>. Den rette vinkelen ligger mellom sidene 1 og √3. Trekanten er halvparten av en likesidet trekant med side 2.",
+              nn: "Sant. <span class=\"calc\">1² + (√3)² = 1 + 3 = 4 = 2²</span>. Den rette vinkelen ligg mellom sidene 1 og √3. Trekanten er halvparten av ein likesida trekant med side 2.",
+              en: "True. <span class=\"calc\">1² + (√3)² = 1 + 3 = 4 = 2²</span>. The right angle is between the sides 1 and √3. The triangle is half of an equilateral triangle with side 2."
+            }
           },
           {
             type: "num",
-            text: "En kjegle har radius 7 cm. Sidelinja, fra toppen til kanten av grunnflaten, er 25 cm. Hvor høy er kjeglen?",
+            text: {
+              nb: "En kjegle har radius 7 cm. Sidelinja, fra toppen til kanten av grunnflaten, er 25 cm. Hvor høy er kjeglen?",
+              nn: "Ei kjegle har radius 7 cm. Sidelina, frå toppen til kanten av grunnflata, er 25 cm. Kor høg er kjegla?",
+              en: "A cone has a radius of 7 cm. The slant height, from the tip to the edge of the base, is 25 cm. How tall is the cone?"
+            },
             svg: cone,
             answer: 24, tol: 0.001, unit: "cm",
-            hint: "Høyden, radien og sidelinja danner en rettvinklet trekant. Sidelinja er hypotenusen.",
-            explain: "<span class=\"calc\">h² = 25² − 7² = 625 − 49 = 576</span>, så <span class=\"calc\">h = √576 = 24</span> cm."
+            hint: {
+              nb: "Høyden, radien og sidelinja danner en rettvinklet trekant. Sidelinja er hypotenusen.",
+              nn: "Høgda, radien og sidelina dannar ein rettvinkla trekant. Sidelina er hypotenusen.",
+              en: "The height, the radius and the slant height form a right-angled triangle. The slant height is the hypotenuse."
+            },
+            explain: {
+              nb: "<span class=\"calc\">h² = 25² − 7² = 625 − 49 = 576</span>, så <span class=\"calc\">h = √576 = 24</span> cm.",
+              nn: "<span class=\"calc\">h² = 25² − 7² = 625 − 49 = 576</span>, så <span class=\"calc\">h = √576 = 24</span> cm.",
+              en: "<span class=\"calc\">h² = 25² − 7² = 625 − 49 = 576</span>, so <span class=\"calc\">h = √576 = 24</span> cm."
+            }
           }
         ]
       },
       {
-        name: "Rom og modeller",
-        about: "Pyramide, en stige som glir, en stang i et rom, sirkel og kube.",
+        name: { nb: "Rom og modeller", nn: "Rom og modellar", en: "Solids and models" },
+        about: {
+          nb: "Pyramide, en stige som glir, en stang i et rom, sirkel og kube.",
+          nn: "Pyramide, ein stige som glir, ei stong i eit rom, sirkel og kube.",
+          en: "A pyramid, a sliding ladder, a pole in a room, a circle and a cube."
+        },
         questions: [
           {
             type: "num",
-            text: "En pyramide har kvadratisk grunnflate med side 16 m og høyde 15 m. Hvor lang er linja s fra toppen ned til midten av en grunnkant?",
+            text: {
+              nb: "En pyramide har kvadratisk grunnflate med side 16 m og høyde 15 m. Hvor lang er linja s fra toppen ned til midten av en grunnkant?",
+              nn: "Ein pyramide har kvadratisk grunnflate med side 16 m og høgd 15 m. Kor lang er lina s frå toppen ned til midten av ein grunnkant?",
+              en: "A pyramid has a square base with sides of 16 m and a height of 15 m. How long is the line s from the top down to the middle of a base edge?"
+            },
             svg: pyramid,
             answer: 17, tol: 0.001, unit: "m",
-            hint: "Fra midten av grunnflaten til midten av en kant er det halve siden, 8 m. Den og høyden er katetene.",
-            explain: "<span class=\"calc\">s² = 15² + 8² = 225 + 64 = 289</span>, så <span class=\"calc\">s = √289 = 17</span> m."
+            hint: {
+              nb: "Fra midten av grunnflaten til midten av en kant er det halve siden, 8 m. Den og høyden er katetene.",
+              nn: "Frå midten av grunnflata til midten av ein kant er det halve sida, 8 m. Den og høgda er katetane.",
+              en: "From the middle of the base to the middle of an edge is half the side, 8 m. That and the height are the legs."
+            },
+            explain: {
+              nb: "<span class=\"calc\">s² = 15² + 8² = 225 + 64 = 289</span>, så <span class=\"calc\">s = √289 = 17</span> m.",
+              nn: "<span class=\"calc\">s² = 15² + 8² = 225 + 64 = 289</span>, så <span class=\"calc\">s = √289 = 17</span> m.",
+              en: "<span class=\"calc\">s² = 15² + 8² = 225 + 64 = 289</span>, so <span class=\"calc\">s = √289 = 17</span> m."
+            }
           },
           {
             type: "mc",
-            text: "En stige på 6,5 m står mot en vegg med foten 2,5 m fra veggen. Foten glir 1 m lenger ut. Omtrent hvor mye glir toppen ned?",
+            text: {
+              nb: "En stige på 6,5 m står mot en vegg med foten 2,5 m fra veggen. Foten glir 1 m lenger ut. Omtrent hvor mye glir toppen ned?",
+              nn: "Ein stige på 6,5 m står mot ein vegg med foten 2,5 m frå veggen. Foten glir 1 m lenger ut. Omtrent kor mykje glir toppen ned?",
+              en: "A 6.5 m ladder leans against a wall with its foot 2.5 m from the wall. The foot slides 1 m further out. About how far does the top slide down?"
+            },
             svg: ladderSlip,
-            options: ["ca. 1 m", "ca. 0,5 m", "ca. 0,25 m", "ca. 1,5 m"],
+            options: {
+              nb: ["ca. 1 m", "ca. 0,5 m", "ca. 0,25 m", "ca. 1,5 m"],
+              nn: ["ca. 1 m", "ca. 0,5 m", "ca. 0,25 m", "ca. 1,5 m"],
+              en: ["about 1 m", "about 0.5 m", "about 0.25 m", "about 1.5 m"]
+            },
             answer: 1,
-            hint: "Regn ut høyden før og etter. Forskjellen er hvor mye toppen glir.",
-            explain: "Før: <span class=\"calc\">h² = 6,5² − 2,5² = 42,25 − 6,25 = 36</span>, <span class=\"calc\">h = 6</span> m. Etter: <span class=\"calc\">h² = 6,5² − 3,5² = 42,25 − 12,25 = 30</span>, <span class=\"calc\">h ≈ 5,48</span> m. Toppen glir <span class=\"calc\">6 − 5,48 ≈ 0,5</span> m, altså ikke like mye som foten."
+            hint: {
+              nb: "Regn ut høyden før og etter. Forskjellen er hvor mye toppen glir.",
+              nn: "Rekn ut høgda før og etter. Skilnaden er kor mykje toppen glir.",
+              en: "Work out the height before and after. The difference is how far the top slides."
+            },
+            explain: {
+              nb: "Før: <span class=\"calc\">h² = 6,5² − 2,5² = 42,25 − 6,25 = 36</span>, <span class=\"calc\">h = 6</span> m. Etter: <span class=\"calc\">h² = 6,5² − 3,5² = 42,25 − 12,25 = 30</span>, <span class=\"calc\">h ≈ 5,48</span> m. Toppen glir <span class=\"calc\">6 − 5,48 ≈ 0,5</span> m, altså ikke like mye som foten.",
+              nn: "Før: <span class=\"calc\">h² = 6,5² − 2,5² = 42,25 − 6,25 = 36</span>, <span class=\"calc\">h = 6</span> m. Etter: <span class=\"calc\">h² = 6,5² − 3,5² = 42,25 − 12,25 = 30</span>, <span class=\"calc\">h ≈ 5,48</span> m. Toppen glir <span class=\"calc\">6 − 5,48 ≈ 0,5</span> m, altså ikkje like mykje som foten.",
+              en: "Before: <span class=\"calc\">h² = 6.5² − 2.5² = 42.25 − 6.25 = 36</span>, <span class=\"calc\">h = 6</span> m. After: <span class=\"calc\">h² = 6.5² − 3.5² = 42.25 − 12.25 = 30</span>, <span class=\"calc\">h ≈ 5.48</span> m. The top slides <span class=\"calc\">6 − 5.48 ≈ 0.5</span> m, so not as far as the foot."
+            }
           },
           {
             type: "tf",
-            text: "Et lite rom har et gulv på 2 m × 1,6 m. Påstand: En stang på 2,6 m får plass liggende flatt på gulvet.",
+            text: {
+              nb: "Et lite rom har et gulv på 2 m × 1,6 m. Påstand: En stang på 2,6 m får plass liggende flatt på gulvet.",
+              nn: "Eit lite rom har eit golv på 2 m × 1,6 m. Påstand: Ei stong på 2,6 m får plass liggjande flatt på golvet.",
+              en: "A small room has a floor of 2 m × 1.6 m. Statement: A 2.6 m pole fits lying flat on the floor."
+            },
             svg: roomFloor,
             answer: false,
-            hint: "Den lengste linja på gulvet er diagonalen. Regn den ut og sammenlign med 2,6 m.",
-            explain: "Usant. <span class=\"calc\">d² = 2² + 1,6² = 4 + 2,56 = 6,56</span>, så <span class=\"calc\">d ≈ 2,56</span> m. Det er kortere enn 2,6 m, så stanga får ikke plass flatt."
+            hint: {
+              nb: "Den lengste linja på gulvet er diagonalen. Regn den ut og sammenlign med 2,6 m.",
+              nn: "Den lengste lina på golvet er diagonalen. Rekn ho ut og samanlikn med 2,6 m.",
+              en: "The longest line on the floor is the diagonal. Work it out and compare it with 2.6 m."
+            },
+            explain: {
+              nb: "Usant. <span class=\"calc\">d² = 2² + 1,6² = 4 + 2,56 = 6,56</span>, så <span class=\"calc\">d ≈ 2,56</span> m. Det er kortere enn 2,6 m, så stanga får ikke plass flatt.",
+              nn: "Usant. <span class=\"calc\">d² = 2² + 1,6² = 4 + 2,56 = 6,56</span>, så <span class=\"calc\">d ≈ 2,56</span> m. Det er kortare enn 2,6 m, så stonga får ikkje plass flatt.",
+              en: "False. <span class=\"calc\">d² = 2² + 1.6² = 4 + 2.56 = 6.56</span>, so <span class=\"calc\">d ≈ 2.56</span> m. That is shorter than 2.6 m, so the pole does not fit flat."
+            }
           },
           {
             type: "num",
-            text: "Et kvadrat med side 8 cm er tegnet inni en sirkel, slik at alle hjørnene ligger på sirkelen. Hva er radien r? Svar med én desimal.",
+            text: {
+              nb: "Et kvadrat med side 8 cm er tegnet inni en sirkel, slik at alle hjørnene ligger på sirkelen. Hva er radien r? Svar med én desimal.",
+              nn: "Eit kvadrat med side 8 cm er teikna inni ein sirkel, slik at alle hjørna ligg på sirkelen. Kva er radien r? Svar med éin desimal.",
+              en: "A square with sides of 8 cm is drawn inside a circle, so that all its corners lie on the circle. What is the radius r? Give your answer to one decimal place."
+            },
             svg: circleSquare,
             answer: Math.sqrt(32), tol: 0.06, unit: "cm",
-            hint: "Diagonalen i kvadratet går gjennom sentrum og er like lang som diameteren.",
-            explain: "Diagonalen: <span class=\"calc\">d² = 8² + 8² = 128</span>, <span class=\"calc\">d = √128 ≈ 11,31</span> cm. Radien er halve diagonalen: <span class=\"calc\">r ≈ 5,66 ≈ 5,7</span> cm."
+            hint: {
+              nb: "Diagonalen i kvadratet går gjennom sentrum og er like lang som diameteren.",
+              nn: "Diagonalen i kvadratet går gjennom sentrum og er like lang som diameteren.",
+              en: "The diagonal of the square passes through the centre and is as long as the diameter."
+            },
+            explain: {
+              nb: "Diagonalen: <span class=\"calc\">d² = 8² + 8² = 128</span>, <span class=\"calc\">d = √128 ≈ 11,31</span> cm. Radien er halve diagonalen: <span class=\"calc\">r ≈ 5,66 ≈ 5,7</span> cm.",
+              nn: "Diagonalen: <span class=\"calc\">d² = 8² + 8² = 128</span>, <span class=\"calc\">d = √128 ≈ 11,31</span> cm. Radien er halve diagonalen: <span class=\"calc\">r ≈ 5,66 ≈ 5,7</span> cm.",
+              en: "The diagonal: <span class=\"calc\">d² = 8² + 8² = 128</span>, <span class=\"calc\">d = √128 ≈ 11.31</span> cm. The radius is half the diagonal: <span class=\"calc\">r ≈ 5.66 ≈ 5.7</span> cm."
+            }
           },
           {
             type: "multi",
-            text: "En kube har sider på 1. f er diagonalen i bunnflaten, og r er romdiagonalen. Hvilke påstander stemmer? Velg alle som passer.",
+            text: {
+              nb: "En kube har sider på 1. f er diagonalen i bunnflaten, og r er romdiagonalen. Hvilke påstander stemmer? Velg alle som passer.",
+              nn: "Ein kube har sider på 1. f er diagonalen i botnflata, og r er romdiagonalen. Kva for påstandar stemmer? Vel alle som passar.",
+              en: "A cube has sides of 1. f is the diagonal of the bottom face, and r is the space diagonal. Which statements are true? Choose all that fit."
+            },
             svg: cube,
-            options: ["f = √2", "r = √3", "r = 2", "r = f + 1"],
+            options: {
+              nb: ["f = √2", "r = √3", "r = 2", "r = f + 1"],
+              nn: ["f = √2", "r = √3", "r = 2", "r = f + 1"],
+              en: ["f = √2", "r = √3", "r = 2", "r = f + 1"]
+            },
             answer: [0, 1],
-            hint: "Finn f med to kanter i bunnen som kateter. Så er f og den loddrette kanten katetene for r.",
-            explain: "<span class=\"calc\">f² = 1² + 1² = 2</span>, så <span class=\"calc\">f = √2</span>. <span class=\"calc\">r² = f² + 1² = 2 + 1 = 3</span>, så <span class=\"calc\">r = √3 ≈ 1,73</span>. Det er mindre enn 2 og mindre enn <span class=\"calc\">f + 1 ≈ 2,41</span>."
+            hint: {
+              nb: "Finn f med to kanter i bunnen som kateter. Så er f og den loddrette kanten katetene for r.",
+              nn: "Finn f med to kantar i botnen som katetar. Så er f og den loddrette kanten katetane for r.",
+              en: "Find f with two edges of the bottom as legs. Then f and the vertical edge are the legs for r."
+            },
+            explain: {
+              nb: "<span class=\"calc\">f² = 1² + 1² = 2</span>, så <span class=\"calc\">f = √2</span>. <span class=\"calc\">r² = f² + 1² = 2 + 1 = 3</span>, så <span class=\"calc\">r = √3 ≈ 1,73</span>. Det er mindre enn 2 og mindre enn <span class=\"calc\">f + 1 ≈ 2,41</span>.",
+              nn: "<span class=\"calc\">f² = 1² + 1² = 2</span>, så <span class=\"calc\">f = √2</span>. <span class=\"calc\">r² = f² + 1² = 2 + 1 = 3</span>, så <span class=\"calc\">r = √3 ≈ 1,73</span>. Det er mindre enn 2 og mindre enn <span class=\"calc\">f + 1 ≈ 2,41</span>.",
+              en: "<span class=\"calc\">f² = 1² + 1² = 2</span>, so <span class=\"calc\">f = √2</span>. <span class=\"calc\">r² = f² + 1² = 2 + 1 = 3</span>, so <span class=\"calc\">r = √3 ≈ 1.73</span>. That is less than 2 and less than <span class=\"calc\">f + 1 ≈ 2.41</span>."
+            }
           }
         ]
 
@@ -1230,61 +1907,142 @@ const LEVELS = [
     ]
   },
   {
-    name: "Utfordring", tag: "Hvorfor stemmer det?", color: "var(--l4)", explore: true,
-    intro: "For deg som vil forstå hvorfor setningen stemmer, fra 8. trinn. Utforsk trekanten først, og ta så oppgavene.",
+    name: { nb: "Utfordring", nn: "Utfordring", en: "Challenge" },
+    tag: { nb: "Hvorfor stemmer det?", nn: "Kvifor stemmer det?", en: "Why is it true?" },
+    color: "var(--l4)", explore: true,
+    intro: {
+      nb: "For deg som vil forstå hvorfor setningen stemmer, fra 8. trinn. Utforsk trekanten først, og ta så oppgavene.",
+      nn: "For deg som vil forstå kvifor setninga stemmer, frå 8. trinn. Utforsk trekanten først, og ta så oppgåvene.",
+      en: "For you who want to understand why the theorem is true, from 8th grade. Explore the triangle first, then take the questions."
+    },
     sets: [
       {
-        name: "Beviset",
-        about: "Fra eksempler til bevis: halve rektangler, kvadratene på sidene og fire trekanter som flyttes.",
+        name: { nb: "Beviset", nn: "Beviset", en: "The proof" },
+        about: {
+          nb: "Fra eksempler til bevis: halve rektangler, kvadratene på sidene og fire trekanter som flyttes.",
+          nn: "Frå døme til bevis: halve rektangel, kvadrata på sidene og fire trekantar som blir flytte.",
+          en: "From examples to proof: half rectangles, the squares on the sides, and four triangles that move."
+        },
         questions: [
           {
             type: "tf",
-            text: "3² + 4² = 5², 6² + 8² = 10² og 5² + 12² = 13². Påstand: Da har vi bevist at a² + b² = c² gjelder i alle rettvinklede trekanter.",
-            svg: () => exFig(figSquares(3, 4), "Kvadratene på sidene i en trekant med kateter 3 og 4"),
+            text: {
+              nb: "3² + 4² = 5², 6² + 8² = 10² og 5² + 12² = 13². Påstand: Da har vi bevist at a² + b² = c² gjelder i alle rettvinklede trekanter.",
+              nn: "3² + 4² = 5², 6² + 8² = 10² og 5² + 12² = 13². Påstand: Då har vi bevist at a² + b² = c² gjeld i alle rettvinkla trekantar.",
+              en: "3² + 4² = 5², 6² + 8² = 10² and 5² + 12² = 13². Statement: So we have proved that a² + b² = c² holds in every right-angled triangle."
+            },
+            svg: () => exFig(figSquares(3, 4), L("Kvadratene på sidene i en trekant med kateter 3 og 4", "Kvadrata på sidene i ein trekant med katetar 3 og 4", "The squares on the sides of a triangle with legs 3 and 4")),
             answer: false,
-            hint: "Hvor mange rettvinklede trekanter finnes det? Kan vi prøve alle?",
-            explain: "Usant. Eksemplene viser at setningen stemmer for trekantene vi har prøvd. Men det finnes uendelig mange rettvinklede trekanter. Et bevis viser at den stemmer for alle, uten å prøve hver enkelt."
+            hint: {
+              nb: "Hvor mange rettvinklede trekanter finnes det? Kan vi prøve alle?",
+              nn: "Kor mange rettvinkla trekantar finst det? Kan vi prøve alle?",
+              en: "How many right-angled triangles are there? Can we try them all?"
+            },
+            explain: {
+              nb: "Usant. Eksemplene viser at setningen stemmer for trekantene vi har prøvd. Men det finnes uendelig mange rettvinklede trekanter. Et bevis viser at den stemmer for alle, uten å prøve hver enkelt.",
+              nn: "Usant. Døma viser at setninga stemmer for trekantane vi har prøvd. Men det finst uendeleg mange rettvinkla trekantar. Eit bevis viser at ho stemmer for alle, utan å prøve kvar einskild.",
+              en: "False. The examples show that the theorem is true for the triangles we tried. But there are infinitely many right-angled triangles. A proof shows that it is true for all of them, without trying each one."
+            }
           },
           {
             type: "mc",
-            text: "En rettvinklet trekant med kateter a og b er halvparten av et rektangel. Hva er arealet av trekanten?",
-            svg: () => exFig(figHalf(3, 4), "Trekanten og en kopi snudd rundt fyller et rektangel 4 ganger 3"),
-            options: ["a · b", "a · b / 2", "(a + b) / 2", "a² + b²"],
+            text: {
+              nb: "En rettvinklet trekant med kateter a og b er halvparten av et rektangel. Hva er arealet av trekanten?",
+              nn: "Ein rettvinkla trekant med katetar a og b er halvparten av eit rektangel. Kva er arealet av trekanten?",
+              en: "A right-angled triangle with legs a and b is half of a rectangle. What is the area of the triangle?"
+            },
+            svg: () => exFig(figHalf(3, 4), L("Trekanten og en kopi snudd rundt fyller et rektangel 4 ganger 3", "Trekanten og ein kopi snudd rundt fyller eit rektangel 4 gonger 3", "The triangle and a copy turned round fill a 4 by 3 rectangle")),
+            options: {
+              nb: ["a · b", "a · b / 2", "(a + b) / 2", "a² + b²"],
+              nn: ["a · b", "a · b / 2", "(a + b) / 2", "a² + b²"],
+              en: ["a · b", "a · b / 2", "(a + b) / 2", "a² + b²"]
+            },
             answer: 1,
-            hint: "Trekanten og en kopi snudd rundt fyller rektangelet. Rektangelet har areal a · b.",
-            explain: "Rektangelet har areal <span class=\"calc\">a · b</span>, og trekanten er halvparten: <span class=\"calc\">a · b / 2</span>. Med a = 3 og b = 4 er det <span class=\"calc\">12 / 2 = 6</span> ruter."
+            hint: {
+              nb: "Trekanten og en kopi snudd rundt fyller rektangelet. Rektangelet har areal a · b.",
+              nn: "Trekanten og ein kopi snudd rundt fyller rektangelet. Rektangelet har areal a · b.",
+              en: "The triangle and a copy turned round fill the rectangle. The rectangle has an area of a · b."
+            },
+            explain: {
+              nb: "Rektangelet har areal <span class=\"calc\">a · b</span>, og trekanten er halvparten: <span class=\"calc\">a · b / 2</span>. Med a = 3 og b = 4 er det <span class=\"calc\">12 / 2 = 6</span> ruter.",
+              nn: "Rektangelet har areal <span class=\"calc\">a · b</span>, og trekanten er halvparten: <span class=\"calc\">a · b / 2</span>. Med a = 3 og b = 4 er det <span class=\"calc\">12 / 2 = 6</span> ruter.",
+              en: "The rectangle has an area of <span class=\"calc\">a · b</span>, and the triangle is half of it: <span class=\"calc\">a · b / 2</span>. With a = 3 and b = 4 that is <span class=\"calc\">12 / 2 = 6</span> squares."
+            }
           },
           {
             type: "mc",
-            text: "Fire like trekanter ligger i hjørnene av et stort kvadrat med side a + b. Hva er arealet av det store kvadratet?",
-            svg: () => exFig(figProof(3, 4, 1), "Fire trekanter i hjørnene av et kvadrat med side a pluss b"),
-            options: ["a² + b²", "(a + b)²", "2 · (a + b)", "4 · a · b"],
+            text: {
+              nb: "Fire like trekanter ligger i hjørnene av et stort kvadrat med side a + b. Hva er arealet av det store kvadratet?",
+              nn: "Fire like trekantar ligg i hjørna av eit stort kvadrat med side a + b. Kva er arealet av det store kvadratet?",
+              en: "Four identical triangles lie in the corners of a large square with side a + b. What is the area of the large square?"
+            },
+            svg: () => exFig(figProof(3, 4, 1), L("Fire trekanter i hjørnene av et kvadrat med side a pluss b", "Fire trekantar i hjørna av eit kvadrat med side a pluss b", "Four triangles in the corners of a square with side a plus b")),
+            options: {
+              nb: ["a² + b²", "(a + b)²", "2 · (a + b)", "4 · a · b"],
+              nn: ["a² + b²", "(a + b)²", "2 · (a + b)", "4 · a · b"],
+              en: ["a² + b²", "(a + b)²", "2 · (a + b)", "4 · a · b"]
+            },
             answer: 1,
-            hint: "Arealet av et kvadrat er side · side.",
-            explain: "Siden er a + b, så arealet er <span class=\"calc\">(a + b)²</span>. Det er ikke det samme som a² + b², for <span class=\"calc\">(a + b)² = a² + 2ab + b²</span>."
+            hint: {
+              nb: "Arealet av et kvadrat er side · side.",
+              nn: "Arealet av eit kvadrat er side · side.",
+              en: "The area of a square is side · side."
+            },
+            explain: {
+              nb: "Siden er a + b, så arealet er <span class=\"calc\">(a + b)²</span>. Det er ikke det samme som a² + b², for <span class=\"calc\">(a + b)² = a² + 2ab + b²</span>.",
+              nn: "Sida er a + b, så arealet er <span class=\"calc\">(a + b)²</span>. Det er ikkje det same som a² + b², for <span class=\"calc\">(a + b)² = a² + 2ab + b²</span>.",
+              en: "The side is a + b, so the area is <span class=\"calc\">(a + b)²</span>. That is not the same as a² + b², because <span class=\"calc\">(a + b)² = a² + 2ab + b²</span>."
+            }
           },
           {
             type: "mc",
-            text: "Firkanten i midten har fire sider som alle er c. Hvorfor er vinkelen i hjørnet av den også 90°?",
-            svg: () => exFig(figProof(3, 4, 1, true), "Vinklene alfa og beta ved et hjørne av firkanten i midten"),
-            options: [
-              "Fordi den ser rett ut på tegningen",
-              "Fordi α + β = 90°, og langs en rett linje er det 180°",
-              "Fordi alle firkanter har rette vinkler",
-              "Fordi c er den lengste siden"
-            ],
+            text: {
+              nb: "Firkanten i midten har fire sider som alle er c. Hvorfor er vinkelen i hjørnet av den også 90°?",
+              nn: "Firkanten i midten har fire sider som alle er c. Kvifor er vinkelen i hjørnet av han også 90°?",
+              en: "The shape in the middle has four sides that are all c. Why is the angle at its corner also 90°?"
+            },
+            svg: () => exFig(figProof(3, 4, 1, true), L("Vinklene alfa og beta ved et hjørne av firkanten i midten", "Vinklane alfa og beta ved eit hjørne av firkanten i midten", "The angles alpha and beta at a corner of the shape in the middle")),
+            options: {
+              nb: ["Fordi den ser rett ut på tegningen", "Fordi α + β = 90°, og langs en rett linje er det 180°", "Fordi alle firkanter har rette vinkler", "Fordi c er den lengste siden"],
+              nn: ["Fordi han ser rett ut på teikninga", "Fordi α + β = 90°, og langs ei rett line er det 180°", "Fordi alle firkantar har rette vinklar", "Fordi c er den lengste sida"],
+              en: ["Because it looks right in the drawing", "Because α + β = 90°, and a straight line is 180°", "Because every four-sided shape has right angles", "Because c is the longest side"]
+            },
             answer: 1,
-            hint: "De tre vinklene ved punktet ligger langs en rett linje. Hva er de to spisse vinklene i en rettvinklet trekant til sammen?",
-            explain: "Vinklene i en trekant er til sammen 180°. Den rette vinkelen tar 90°, så <span class=\"calc\">α + β = 90°</span>. Langs siden av det store kvadratet er det 180°, så vinkelen som er igjen, er <span class=\"calc\">180° − 90° = 90°</span>. Firkanten i midten er et kvadrat med areal c²."
+            hint: {
+              nb: "De tre vinklene ved punktet ligger langs en rett linje. Hva er de to spisse vinklene i en rettvinklet trekant til sammen?",
+              nn: "Dei tre vinklane ved punktet ligg langs ei rett line. Kva er dei to spisse vinklane i ein rettvinkla trekant til saman?",
+              en: "The three angles at the point lie along a straight line. What do the two acute angles of a right-angled triangle add up to?"
+            },
+            explain: {
+              nb: "Vinklene i en trekant er til sammen 180°. Den rette vinkelen tar 90°, så <span class=\"calc\">α + β = 90°</span>. Langs siden av det store kvadratet er det 180°, så vinkelen som er igjen, er <span class=\"calc\">180° − 90° = 90°</span>. Firkanten i midten er et kvadrat med areal c².",
+              nn: "Vinklane i ein trekant er til saman 180°. Den rette vinkelen tek 90°, så <span class=\"calc\">α + β = 90°</span>. Langs sida av det store kvadratet er det 180°, så vinkelen som er att, er <span class=\"calc\">180° − 90° = 90°</span>. Firkanten i midten er eit kvadrat med areal c².",
+              en: "The angles of a triangle add up to 180°. The right angle takes 90°, so <span class=\"calc\">α + β = 90°</span>. Along the side of the large square there are 180°, so the angle left over is <span class=\"calc\">180° − 90° = 90°</span>. The shape in the middle is a square with area c²."
+            }
           },
           {
             type: "multi",
-            text: "De fire trekantene flyttes, som i figuren. Hva er igjen når du tar bort trekantene fra hvert av de to like store kvadratene? Velg alle som passer.",
-            svg: () => exFig(figBoth(3, 4), "De fire trekantene i to plasseringer i like store kvadrater"),
-            options: ["c² i plassering 1", "a² + b² i plassering 2", "Like mye i begge", "Mer i plassering 1 enn i plassering 2"],
+            text: {
+              nb: "De fire trekantene flyttes, som i figuren. Hva er igjen når du tar bort trekantene fra hvert av de to like store kvadratene? Velg alle som passer.",
+              nn: "Dei fire trekantane blir flytte, som i figuren. Kva er att når du tek bort trekantane frå kvart av dei to like store kvadrata? Vel alle som passar.",
+              en: "The four triangles are moved, as in the figure. What is left when you take the triangles away from each of the two equal squares? Choose all that fit."
+            },
+            svg: () => exFig(figBoth(3, 4), L("De fire trekantene i to plasseringer i like store kvadrater", "Dei fire trekantane i to plasseringar i like store kvadrat", "The four triangles in two positions in equal squares")),
+            options: {
+              nb: ["c² i plassering 1", "a² + b² i plassering 2", "Like mye i begge", "Mer i plassering 1 enn i plassering 2"],
+              nn: ["c² i plassering 1", "a² + b² i plassering 2", "Like mykje i begge", "Meir i plassering 1 enn i plassering 2"],
+              en: ["c² in position 1", "a² + b² in position 2", "The same in both", "More in position 1 than in position 2"]
+            },
             answer: [0, 1, 2],
-            hint: "Begge store kvadratene har side a + b, og de fire trekantene er de samme.",
-            explain: "I plassering 1 er det tomme feltet et kvadrat, <span class=\"calc\">c²</span>. I plassering 2 er det to kvadrater, <span class=\"calc\">a² + b²</span>, og trekantene danner to rektangler a × b. Vi tok bort det samme fra like store kvadrater, så det som er igjen, er like stort: <b>a² + b² = c²</b>. Med algebra: <span class=\"calc\">(a + b)² = c² + 4 · ab/2</span> gir <span class=\"calc\">a² + 2ab + b² = c² + 2ab</span>, altså <span class=\"calc\">a² + b² = c²</span>."
+            hint: {
+              nb: "Begge store kvadratene har side a + b, og de fire trekantene er de samme.",
+              nn: "Begge dei store kvadrata har side a + b, og dei fire trekantane er dei same.",
+              en: "Both large squares have side a + b, and the four triangles are the same."
+            },
+            explain: {
+              nb: "I plassering 1 er det tomme feltet et kvadrat, <span class=\"calc\">c²</span>. I plassering 2 er det to kvadrater, <span class=\"calc\">a² + b²</span>, og trekantene danner to rektangler a × b. Vi tok bort det samme fra like store kvadrater, så det som er igjen, er like stort: <b>a² + b² = c²</b>. Med algebra: <span class=\"calc\">(a + b)² = c² + 4 · ab/2</span> gir <span class=\"calc\">a² + 2ab + b² = c² + 2ab</span>, altså <span class=\"calc\">a² + b² = c²</span>.",
+              nn: "I plassering 1 er det tomme feltet eit kvadrat, <span class=\"calc\">c²</span>. I plassering 2 er det to kvadrat, <span class=\"calc\">a² + b²</span>, og trekantane dannar to rektangel a × b. Vi tok bort det same frå like store kvadrat, så det som er att, er like stort: <b>a² + b² = c²</b>. Med algebra: <span class=\"calc\">(a + b)² = c² + 4 · ab/2</span> gir <span class=\"calc\">a² + 2ab + b² = c² + 2ab</span>, altså <span class=\"calc\">a² + b² = c²</span>.",
+              en: "In position 1 the empty part is a square, <span class=\"calc\">c²</span>. In position 2 it is two squares, <span class=\"calc\">a² + b²</span>, and the triangles form two rectangles a × b. We took the same away from equal squares, so what is left is equal: <b>a² + b² = c²</b>. With algebra: <span class=\"calc\">(a + b)² = c² + 4 · ab/2</span> gives <span class=\"calc\">a² + 2ab + b² = c² + 2ab</span>, so <span class=\"calc\">a² + b² = c²</span>."
+            }
           }
         ]
       }
@@ -1292,13 +2050,170 @@ const LEVELS = [
   }
 ];
 
-const TYPE_NAMES = {
-  pick: "Klikk i figuren",
-  mc: "Flervalg",
-  multi: "Velg alle som passer",
-  tf: "Sant eller usant",
-  num: "Skriv svaret"
+// ---------- Språk ----------
+// Bokmål, nynorsk or English: ?lang= in the address, then the saved choice, then bokmål.
+
+const LANGS = { nb: "Bokmål", nn: "Nynorsk", en: "English" };
+const LANG_STORE = "pytagoras:lang";
+
+function startLang() {
+  const asked = new URLSearchParams(location.search).get("lang");
+  if (asked && asked in LANGS) return asked;
+  try {
+    const saved = localStorage.getItem(LANG_STORE);
+    if (saved && saved in LANGS) return saved;
+  } catch { /* privat modus */ }
+  return "nb";
+}
+
+function setLang(l) {
+  lang = l;
+  try { localStorage.setItem(LANG_STORE, l); } catch { /* privat modus */ }
+  document.documentElement.lang = l;
+  document.title = ui("title");
+}
+
+const NUMBER_WORDS = {
+  nb: ["null", "ett", "to", "tre", "fire", "fem", "seks", "sju", "åtte", "ni", "ti"],
+  nn: ["null", "eitt", "to", "tre", "fire", "fem", "seks", "sju", "åtte", "ni", "ti"],
+  en: ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
 };
+
+const UI = {
+  nb: {
+    title: "Pytagoras-quiz",
+    subtitle: n => `Matematikk for 9. trinn. Tre nivåer og ${n} oppgavesett med fem oppgaver i hvert, og en utfordring: hvorfor stemmer setningen?`,
+    intro: `I en rettvinklet trekant er de to korteste sidene <b style="color:var(--leg)">katetene</b>, og den lengste er <b style="color:var(--hyp)">hypotenusen</b>.`,
+    why: "Hvorfor stemmer det? Utforsk beviset →",
+    choose: "Velg et oppgavesett",
+    sets: n => `${n} sett`,
+    setNo: n => `Sett ${n}`,
+    notTried: "Ikke prøvd",
+    best: s => `Beste: ${s} av 5`,
+    interactive: "Interaktiv",
+    explore: "Utforsk beviset",
+    exploreAbout: "Dra i trekanten. Halvt rektangel, kvadratene på sidene og beviset.",
+    noScore: "Uten poeng",
+    back: "← Alle oppgavesett",
+    backToQuestion: "← Tilbake til oppgaven",
+    questionOf: (i, n) => `Oppgave ${i} av ${n}`,
+    check: "Sjekk svaret",
+    showHint: "Vis hint",
+    hint: "Hint:",
+    answer: "Svar:",
+    example: "f.eks. 4,5",
+    tapSide: "Trykk på en av sidene.",
+    trueFalse: ["Sant", "Usant"],
+    right: "Riktig!",
+    wrong: "Ikke helt.",
+    rightAnswer: "Riktig svar:",
+    next: "Neste oppgave →",
+    seeScore: "Se resultatet",
+    seeWhy: name => `Se hvorfor: ${name} →`,
+    score: s => `${s} av 5`,
+    msg: ["Alle riktige. Sterkt!", "Veldig bra!", "Bra jobbet. Se over forklaringene og prøv igjen.", "Øv litt mer på dette settet. Hintene hjelper."],
+    again: "Prøv settet igjen",
+    types: { pick: "Klikk i figuren", mc: "Flervalg", multi: "Velg alle som passer", tf: "Sant eller usant", num: "Skriv svaret" },
+    exLede: "Dra i de blå punktene for å endre katetene a og b. Piltastene virker også når et punkt er valgt. Tre innganger til det samme: trekanten som et halvt rektangel, kvadratene på sidene, og beviset der begge møtes.",
+    exFigure: "Rettvinklet trekant du kan dra i",
+    exTest: "Ta oppgavene om beviset →",
+    move: "Flytt trekantene",
+    moveBack: "Flytt dem tilbake",
+    leg: n => `Kateten ${n}`,
+    language: "Språk"
+  },
+  nn: {
+    title: "Pytagoras-quiz",
+    subtitle: n => `Matematikk for 9. trinn. Tre nivå og ${n} oppgåvesett med fem oppgåver i kvart, og ei utfordring: kvifor stemmer setninga?`,
+    intro: `I ein rettvinkla trekant er dei to kortaste sidene <b style="color:var(--leg)">katetane</b>, og den lengste er <b style="color:var(--hyp)">hypotenusen</b>.`,
+    why: "Kvifor stemmer det? Utforsk beviset →",
+    choose: "Vel eit oppgåvesett",
+    sets: n => `${n} sett`,
+    setNo: n => `Sett ${n}`,
+    notTried: "Ikkje prøvd",
+    best: s => `Beste: ${s} av 5`,
+    interactive: "Interaktiv",
+    explore: "Utforsk beviset",
+    exploreAbout: "Dra i trekanten. Halvt rektangel, kvadrata på sidene og beviset.",
+    noScore: "Utan poeng",
+    back: "← Alle oppgåvesetta",
+    backToQuestion: "← Tilbake til oppgåva",
+    questionOf: (i, n) => `Oppgåve ${i} av ${n}`,
+    check: "Sjekk svaret",
+    showHint: "Vis hint",
+    hint: "Hint:",
+    answer: "Svar:",
+    example: "t.d. 4,5",
+    tapSide: "Trykk på ei av sidene.",
+    trueFalse: ["Sant", "Usant"],
+    right: "Rett!",
+    wrong: "Ikkje heilt.",
+    rightAnswer: "Rett svar:",
+    next: "Neste oppgåve →",
+    seeScore: "Sjå resultatet",
+    seeWhy: name => `Sjå kvifor: ${name} →`,
+    score: s => `${s} av 5`,
+    msg: ["Alle rette. Sterkt!", "Veldig bra!", "Godt jobba. Sjå over forklaringane og prøv igjen.", "Øv litt meir på dette settet. Hinta hjelper."],
+    again: "Prøv settet igjen",
+    types: { pick: "Klikk i figuren", mc: "Fleirval", multi: "Vel alle som passar", tf: "Sant eller usant", num: "Skriv svaret" },
+    exLede: "Dra i dei blå punkta for å endre katetane a og b. Piltastane verkar òg når eit punkt er valt. Tre inngangar til det same: trekanten som eit halvt rektangel, kvadrata på sidene, og beviset der begge møtest.",
+    exFigure: "Rettvinkla trekant du kan dra i",
+    exTest: "Ta oppgåvene om beviset →",
+    move: "Flytt trekantane",
+    moveBack: "Flytt dei tilbake",
+    leg: n => `Kateten ${n}`,
+    language: "Språk"
+  },
+  en: {
+    title: "Pythagoras quiz",
+    subtitle: n => `Maths for 9th grade. Three levels and ${n} sets of five questions each, and a challenge: why is the theorem true?`,
+    intro: `In a right-angled triangle, the two shorter sides are the <b style="color:var(--leg)">legs</b>, and the longest side is the <b style="color:var(--hyp)">hypotenuse</b>.`,
+    why: "Why is it true? Explore the proof →",
+    choose: "Choose a set",
+    sets: n => n === 1 ? "1 set" : `${n} sets`,
+    setNo: n => `Set ${n}`,
+    notTried: "Not tried",
+    best: s => `Best: ${s} of 5`,
+    interactive: "Interactive",
+    explore: "Explore the proof",
+    exploreAbout: "Drag the triangle. Half a rectangle, the squares on the sides, and the proof.",
+    noScore: "No score",
+    back: "← All sets",
+    backToQuestion: "← Back to the question",
+    questionOf: (i, n) => `Question ${i} of ${n}`,
+    check: "Check the answer",
+    showHint: "Show a hint",
+    hint: "Hint:",
+    answer: "Answer:",
+    example: "e.g. 4.5",
+    tapSide: "Tap one of the sides.",
+    trueFalse: ["True", "False"],
+    right: "Correct!",
+    wrong: "Not quite.",
+    rightAnswer: "Correct answer:",
+    next: "Next question →",
+    seeScore: "See your score",
+    seeWhy: name => `See why: ${name} →`,
+    score: s => `${s} of 5`,
+    msg: ["All correct. Well done!", "Very good!", "Good work. Read the explanations and try again.", "Practise this set a bit more. The hints help."],
+    again: "Try the set again",
+    types: { pick: "Click the figure", mc: "Multiple choice", multi: "Choose all that fit", tf: "True or false", num: "Type the answer" },
+    exLede: "Drag the blue points to change the legs a and b. The arrow keys work too when a point is selected. Three ways into the same idea: the triangle as half a rectangle, the squares on the sides, and the proof where both meet.",
+    exFigure: "Right-angled triangle you can drag",
+    exTest: "Take the proof questions →",
+    move: "Move the triangles",
+    moveBack: "Move them back",
+    leg: n => `Leg ${n}`,
+    language: "Language"
+  }
+};
+
+let lang = startLang();
+
+function ui(key, ...args) {
+  const v = UI[lang][key] ?? UI.nb[key];
+  return typeof v === "function" ? v(...args) : v;
+}
 
 // ---------- Tilstand og lagring ----------
 
@@ -1345,7 +2260,7 @@ function nextSet(level, set) {
 function setLabel(level, set) {
   const L = LEVELS[level];
   const many = L.sets.length > 1;
-  return `${L.name}: ${L.tag}${many ? ` · Sett ${set + 1}: ${L.sets[set].name}` : ""}`;
+  return `${tx(L.name)}: ${tx(L.tag)}${many ? ` · ${ui("setNo", set + 1)}: ${tx(L.sets[set].name)}` : ""}`;
 }
 
 function homeLink() {
@@ -1354,52 +2269,65 @@ function homeLink() {
 
 // ---------- Skjermene ----------
 
+function langPicker() {
+  return `<div class="langs" role="group" aria-label="${ui("language")}">
+    ${Object.entries(LANGS).map(([k, name]) =>
+      `<button class="lang" lang="${k}" data-lang="${k}" aria-pressed="${k === lang}">${name}</button>`).join("")}
+  </div>`;
+}
+
 function home() {
   state = null;
   const b = best();
-  const WORDS = ["null", "ett", "to", "tre", "fire", "fem", "seks", "sju", "åtte", "ni", "ti"];
   const total = LEVELS.filter(l => !l.explore).reduce((n, l) => n + l.sets.length, 0);
   app.replaceChildren(el(`
-    <h1>Pytagoras-quiz</h1>
-    <p class="muted">Matematikk for 9. trinn. Tre nivåer og ${WORDS[total] || total} oppgavesett med fem oppgaver i hvert, og en utfordring: hvorfor stemmer setningen?</p>
+    ${langPicker()}
+    <h1>${ui("title")}</h1>
+    <p class="muted">${ui("subtitle", NUMBER_WORDS[lang][total] || total)}</p>
     <div class="card">
-      <p>I en rettvinklet trekant er de to korteste sidene <b style="color:var(--leg)">katetene</b>,
-      og den lengste er <b style="color:var(--hyp)">hypotenusen</b>.</p>
+      <p>${ui("intro")}</p>
       <figure>${triangle({ P: [80, 200], Q: [290, 200], R: [80, 40], pq: "b", pr: "a", qr: "c" })}</figure>
       <p class="formula"><span class="a">a</span>² + <span class="b">b</span>² = <span class="c">c</span>²</p>
+      <p style="text-align:center; margin:12px 0 0"><button class="btn ghost" data-why>${ui("why")}</button></p>
     </div>
-    <h2>Velg et oppgavesett</h2>
+    <h2>${ui("choose")}</h2>
     <div class="levels">
       ${LEVELS.map((l, i) => `
         <section class="lvl" style="--lc:${l.color}">
           <div class="lvl-head">
-            <span class="badge">${l.name}: ${l.tag}</span>
-            <span class="muted">${l.sets.length === 1 ? "1 sett" : `${l.sets.length} sett`}</span>
+            <span class="badge">${tx(l.name)}: ${tx(l.tag)}</span>
+            <span class="muted">${ui("sets", l.sets.length)}</span>
           </div>
-          <p class="muted">${l.intro}</p>
+          <p class="muted">${tx(l.intro)}</p>
           <div class="sets">
             ${l.explore ? `<button class="set explore" data-explore>
-                <span class="set-no">Interaktiv</span>
-                <b>Utforsk beviset</b>
-                <span class="muted">Dra i trekanten. Halvt rektangel, kvadratene på sidene og beviset.</span>
-                <span class="best">Uten poeng</span>
+                <span class="set-no">${ui("interactive")}</span>
+                <b>${ui("explore")}</b>
+                <span class="muted">${ui("exploreAbout")}</span>
+                <span class="best">${ui("noScore")}</span>
               </button>` : ""}
             ${l.sets.map((s, j) => {
               const score = b[bestKey(i, j)];
               return `<button class="set" data-level="${i}" data-set="${j}">
-                <span class="set-no">Sett ${j + 1}</span>
-                <b>${s.name}</b>
-                <span class="muted">${s.about}</span>
-                <span class="best">${score === undefined ? "Ikke prøvd" : `Beste: ${score} av 5`}</span>
+                <span class="set-no">${ui("setNo", j + 1)}</span>
+                <b>${tx(s.name)}</b>
+                <span class="muted">${tx(s.about)}</span>
+                <span class="best">${score === undefined ? ui("notTried") : ui("best", score)}</span>
               </button>`;
             }).join("")}
           </div>
         </section>`).join("")}
     </div>
   `));
+  app.querySelectorAll(".lang").forEach(btn => btn.addEventListener("click", () => {
+    setLang(btn.dataset.lang);
+    home();
+    app.querySelector(`.lang[data-lang="${lang}"]`).focus();
+  }));
   app.querySelectorAll(".set[data-level]").forEach(btn =>
     btn.addEventListener("click", () => start(Number(btn.dataset.level), Number(btn.dataset.set))));
-  app.querySelector(".set[data-explore]")?.addEventListener("click", explore);
+  app.querySelector(".set[data-explore]")?.addEventListener("click", () => explore());
+  app.querySelector("[data-why]").addEventListener("click", () => explore());
 }
 
 function start(level, set) {
@@ -1417,20 +2345,20 @@ function show() {
   }).join("");
 
   app.replaceChildren(el(`
-    <a class="back" href="#" data-home>← Alle oppgavesett</a>
+    <a class="back" href="#" data-home>${ui("back")}</a>
     <div class="top" style="--lc:${L.color}; margin-top:8px">
       <span class="badge">${setLabel(state.level, state.set)}</span>
-      <span class="muted">Oppgave ${state.i + 1} av ${S.questions.length}</span>
+      <span class="muted">${ui("questionOf", state.i + 1, S.questions.length)}</span>
       <span class="dots" aria-hidden="true">${dots}</span>
     </div>
     <div class="card">
-      <div class="type">${TYPE_NAMES[q.type]}</div>
-      <p class="q">${q.text}</p>
+      <div class="type">${ui("types")[q.type]}</div>
+      <p class="q">${tx(q.text)}</p>
       ${q.svg ? `<figure>${q.svg()}</figure>` : ""}
       <div id="answer"></div>
       <div class="actions">
-        <button class="btn" id="check" disabled>Sjekk svaret</button>
-        <button class="btn ghost" id="hintbtn">Vis hint</button>
+        <button class="btn" id="check" disabled>${ui("check")}</button>
+        <button class="btn ghost" id="hintbtn">${ui("showHint")}</button>
       </div>
       <div id="out"></div>
     </div>
@@ -1438,7 +2366,7 @@ function show() {
   homeLink();
   app.querySelector("#hintbtn").addEventListener("click", e => {
     e.target.disabled = true;
-    app.querySelector("#out").append(el(`<div class="hint"><b>Hint:</b> ${q.hint}</div>`));
+    app.querySelector("#out").append(el(`<div class="hint"><b>${ui("hint")}</b> ${tx(q.hint)}</div>`));
   });
   renderAnswer(q);
 }
@@ -1450,7 +2378,7 @@ function renderAnswer(q) {
   const ready = v => { value = v; check.disabled = v === null || (Array.isArray(v) && v.length === 0); };
 
   if (q.type === "mc" || q.type === "multi" || q.type === "tf") {
-    const opts = q.type === "tf" ? ["Sant", "Usant"] : q.options;
+    const opts = q.type === "tf" ? ui("trueFalse") : tx(q.options);
     const keys = "ABCD";
     box.append(el(`<div class="options ${q.type === "tf" ? "tf" : ""}">
       ${opts.map((o, j) => `<button class="opt" data-j="${j}">${q.type === "tf" ? "" : `<span class="key">${keys[j]}</span>`}<span>${o}</span></button>`).join("")}
@@ -1469,8 +2397,8 @@ function renderAnswer(q) {
     }));
   } else if (q.type === "num") {
     box.append(el(`<div class="num">
-      <label for="numin">Svar:</label>
-      <input id="numin" type="text" inputmode="decimal" autocomplete="off" placeholder="f.eks. 4,5" />
+      <label for="numin">${ui("answer")}</label>
+      <input id="numin" type="text" inputmode="decimal" autocomplete="off" placeholder="${ui("example")}" />
       <span>${q.unit}</span>
     </div>`));
     const input = box.querySelector("input");
@@ -1490,7 +2418,7 @@ function renderAnswer(q) {
       g.addEventListener("click", () => choose(g));
       g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(g); } });
     });
-    box.append(el(`<p class="muted">Trykk på en av sidene.</p>`));
+    box.append(el(`<p class="muted">${ui("tapSide")}</p>`));
   }
 
   check.addEventListener("click", () => grade(q, value));
@@ -1526,22 +2454,30 @@ function grade(q, value) {
     input.classList.add(right ? "is-right" : "is-wrong");
   }
 
-  const answerText = q.type === "num" ? `Riktig svar: ${fmt(Math.round(q.answer * 10) / 10)}${q.unit ? " " + q.unit : ""}. ` : "";
-  app.querySelector("#out").append(el(`
-    <div class="feedback ${right ? "right" : "wrong"}">
-      <b>${right ? "Riktig!" : "Ikke helt."}</b>
-      ${right ? "" : answerText}${q.explain}
-    </div>`));
-
-  const actions = app.querySelector(".actions");
   const last = state.i === current().S.questions.length - 1;
-  actions.replaceChildren(el(`<button class="btn" id="next">${last ? "Se resultatet" : "Neste oppgave →"}</button>`));
-  const next = actions.querySelector("#next");
-  next.addEventListener("click", () => {
+  const onward = () => {
     if (last) return results();
     state.i++;
     show();
+  };
+  const answerText = q.type === "num" ? `${ui("rightAnswer")} ${fmt(Math.round(q.answer * 10) / 10)}${q.unit ? " " + q.unit : ""}. ` : "";
+  app.querySelector("#out").append(el(`
+    <div class="feedback ${right ? "right" : "wrong"}">
+      <b>${right ? ui("right") : ui("wrong")}</b>
+      ${right ? "" : answerText}${tx(q.explain)}
+      ${q.see === undefined ? "" : `<p style="margin:8px 0 0"><a href="#" data-see>${ui("seeWhy", tx(EX_TABS[q.see].name))}</a></p>`}
+    </div>`));
+  // From a question to the proof and back: the explorer returns to the next question.
+  app.querySelector("[data-see]")?.addEventListener("click", e => {
+    e.preventDefault();
+    const saved = { ...state, results: [...state.results] };
+    explore(q.see, () => { state = saved; onward(); });
   });
+
+  const actions = app.querySelector(".actions");
+  actions.replaceChildren(el(`<button class="btn" id="next">${last ? ui("seeScore") : ui("next")}</button>`));
+  const next = actions.querySelector("#next");
+  next.addEventListener("click", onward);
   next.focus();
 }
 
@@ -1550,23 +2486,20 @@ function results() {
   const { level, set } = state;
   const score = state.results.filter(Boolean).length;
   saveBest(level, set, score);
-  const msg = score === 5 ? "Alle riktige. Sterkt!"
-    : score >= 4 ? "Veldig bra!"
-    : score >= 3 ? "Bra jobbet. Se over forklaringene og prøv igjen."
-    : "Øv litt mer på dette settet. Hintene hjelper.";
+  const msg = ui("msg")[score === 5 ? 0 : score >= 4 ? 1 : score >= 3 ? 2 : 3];
   const next = nextSet(level, set);
 
   app.replaceChildren(el(`
-    <a class="back" href="#" data-home>← Alle oppgavesett</a>
+    <a class="back" href="#" data-home>${ui("back")}</a>
     <div class="card" style="--lc:${L.color}">
       <span class="badge">${setLabel(level, set)}</span>
-      <div class="score">${score} av 5</div>
+      <div class="score">${ui("score", score)}</div>
       <p style="text-align:center">${msg}</p>
       <ul class="summary">
-        ${S.questions.map((q, j) => `<li><span class="mark ${state.results[j] ? "r" : "w"}">${state.results[j] ? "✓" : "✗"}</span><span>${q.text}</span></li>`).join("")}
+        ${S.questions.map((q, j) => `<li><span class="mark ${state.results[j] ? "r" : "w"}">${state.results[j] ? "✓" : "✗"}</span><span>${tx(q.text)}</span></li>`).join("")}
       </ul>
       <div class="actions">
-        <button class="btn ghost" id="again">Prøv settet igjen</button>
+        <button class="btn ghost" id="again">${ui("again")}</button>
         ${next ? `<button class="btn" id="next">${setLabel(...next)} →</button>` : ""}
       </div>
     </div>
@@ -1580,45 +2513,70 @@ function results() {
 
 const MIN_SIDE = 1, MAX_SIDE = 8;
 const ex = { a: 3, b: 4, tab: 0, place: 1, vb: null, origin: [0, 0], drag: null };
+const calc = s => `<span class="calc">${s}</span>`;
 
 const EX_TABS = [
   {
-    name: "Halvt rektangel",
+    name: { nb: "Halvt rektangel", nn: "Halvt rektangel", en: "Half a rectangle" },
     readout: ({ a, b }) => `a · b / 2 = ${a} · ${b} / 2 = ${fmt(a * b / 2)}`,
-    text: ({ a, b }) => `<p>Trekanten og en kopi snudd rundt fyller et rektangel på
-      <span class="calc">a · b = ${a * b}</span> ruter. Trekanten er halvparten:
-      <span class="calc">a · b / 2 = ${fmt(a * b / 2)}</span>. Diagonalen i rektangelet er hypotenusen c.</p>` +
-      (a === b
-        ? `<p><b>Nå er a = b.</b> Rektangelet er et kvadrat, og trekanten er et halvt kvadrat.
-          Se hva det betyr for kvadratene i steg 2.</p>`
-        : `<p>Dra trekanten til a = b, så blir rektangelet et kvadrat og trekanten et halvt kvadrat.</p>`)
+    text: ({ a, b }) => {
+      const ab = calc(`a · b = ${a * b}`), half = calc(`a · b / 2 = ${fmt(a * b / 2)}`);
+      return L(
+        `<p>Trekanten og en kopi snudd rundt fyller et rektangel på ${ab} ruter. Trekanten er halvparten: ${half}. Diagonalen i rektangelet er hypotenusen c.</p>` +
+          (a === b ? `<p><b>Nå er a = b.</b> Rektangelet er et kvadrat, og trekanten er et halvt kvadrat. Se hva det betyr for kvadratene i steg 2.</p>`
+            : `<p>Dra trekanten til a = b, så blir rektangelet et kvadrat og trekanten et halvt kvadrat.</p>`),
+        `<p>Trekanten og ein kopi snudd rundt fyller eit rektangel på ${ab} ruter. Trekanten er halvparten: ${half}. Diagonalen i rektangelet er hypotenusen c.</p>` +
+          (a === b ? `<p><b>No er a = b.</b> Rektangelet er eit kvadrat, og trekanten er eit halvt kvadrat. Sjå kva det betyr for kvadrata i steg 2.</p>`
+            : `<p>Dra trekanten til a = b, så blir rektangelet eit kvadrat og trekanten eit halvt kvadrat.</p>`),
+        `<p>The triangle and a copy turned round fill a rectangle of ${ab} squares. The triangle is half of it: ${half}. The diagonal of the rectangle is the hypotenuse c.</p>` +
+          (a === b ? `<p><b>Now a = b.</b> The rectangle is a square, and the triangle is half a square. See what that means for the squares in step 2.</p>`
+            : `<p>Drag the triangle to a = b, and the rectangle becomes a square and the triangle half a square.</p>`)
+      );
+    }
   },
   {
-    name: "Kvadratene på sidene",
+    name: { nb: "Kvadratene på sidene", nn: "Kvadrata på sidene", en: "The squares on the sides" },
     readout: ({ a, b }) => `a² + b² = ${a * a} + ${b * b} = ${a * a + b * b} = c²`,
-    text: ({ a, b }) => `<p>Kvadratene på de to katetene har til sammen like stort areal som kvadratet på
-      hypotenusen. Tell rutene, og dra trekanten: det stemmer hver gang. Her er
-      <span class="calc">${cText(a, b)}</span>.</p>` +
-      (a === b
-        ? `<p><b>Nå er a = b.</b> Diagonalene deler kvadratene i trekanter som er halve kvadrater, like
-          store som trekanten din: to i hvert lite kvadrat og fire i det store. <span class="calc">2 + 2 = 4</span>.</p>`
-        : `<p>Trykk «a = b» for å se kvadratene delt i halve kvadrater.</p>`) +
-      `<p class="muted">Men å prøve mange trekanter er ikke et bevis. Steg 3 viser hvorfor det alltid stemmer.</p>`
+    text: ({ a, b }) => {
+      const c = calc(cText(a, b)), four = calc("2 + 2 = 4");
+      return L(
+        `<p>Kvadratene på de to katetene har til sammen like stort areal som kvadratet på hypotenusen. Tell rutene, og dra trekanten: det stemmer hver gang. Her er ${c}.</p>` +
+          (a === b ? `<p><b>Nå er a = b.</b> Diagonalene deler kvadratene i trekanter som er halve kvadrater, like store som trekanten din: to i hvert lite kvadrat og fire i det store. ${four}.</p>`
+            : `<p>Trykk «a = b» for å se kvadratene delt i halve kvadrater.</p>`) +
+          `<p class="muted">Men å prøve mange trekanter er ikke et bevis. Steg 3 viser hvorfor det alltid stemmer.</p>`,
+        `<p>Kvadrata på dei to katetane har til saman like stort areal som kvadratet på hypotenusen. Tel rutene, og dra trekanten: det stemmer kvar gong. Her er ${c}.</p>` +
+          (a === b ? `<p><b>No er a = b.</b> Diagonalane deler kvadrata i trekantar som er halve kvadrat, like store som trekanten din: to i kvart lite kvadrat og fire i det store. ${four}.</p>`
+            : `<p>Trykk «a = b» for å sjå kvadrata delte i halve kvadrat.</p>`) +
+          `<p class="muted">Men å prøve mange trekantar er ikkje eit bevis. Steg 3 viser kvifor det alltid stemmer.</p>`,
+        `<p>The squares on the two legs have the same area together as the square on the hypotenuse. Count the squares, and drag the triangle: it is true every time. Here ${c}.</p>` +
+          (a === b ? `<p><b>Now a = b.</b> The diagonals cut the squares into triangles that are half squares, the same size as your triangle: two in each small square and four in the big one. ${four}.</p>`
+            : `<p>Press «a = b» to see the squares cut into half squares.</p>`) +
+          `<p class="muted">But trying many triangles is not a proof. Step 3 shows why it is always true.</p>`
+      );
+    }
   },
   {
-    name: "Beviset: flytt trekantene",
+    name: { nb: "Beviset: flytt trekantene", nn: "Beviset: flytt trekantane", en: "The proof: move the triangles" },
     readout: ({ a, b, place }) => place === 1
       ? `(a + b)² = 4 · ab/2 + c²: ${(a + b) ** 2} = 4 · ${fmt(a * b / 2)} + ${a * a + b * b}`
       : `(a + b)² = 4 · ab/2 + a² + b²: ${(a + b) ** 2} = 4 · ${fmt(a * b / 2)} + ${a * a} + ${b * b}`,
-    text: ({ a, b, place }) => (place === 1
-      ? `<p><b>Plassering 1.</b> Det store kvadratet har side <span class="calc">a + b = ${a + b}</span>. Fire like
-        trekanter ligger i hjørnene. Det tomme feltet i midten er et kvadrat med side c, så arealet er
-        <span class="calc">c² = ${a * a + b * b}</span>.</p>`
-      : `<p><b>Plassering 2.</b> De samme fire trekantene, bare flyttet. To og to danner de et rektangel
-        a × b: halve rektangler, som i steg 1. Det tomme er nå to kvadrater:
-        <span class="calc">a² + b² = ${a * a} + ${b * b}</span>.</p>`) +
-      `<p>Begge store kvadratene er like store, og de fire trekantene er de samme. Da må det tomme være like
-      stort i begge: <b>a² + b² = c²</b>. Det gjelder uansett hvordan du drar trekanten.</p>`
+    text: ({ a, b, place }) => {
+      const s = calc(`a + b = ${a + b}`), c2 = calc(`c² = ${a * a + b * b}`), ab2 = calc(`a² + b² = ${a * a} + ${b * b}`);
+      return L(
+        (place === 1
+          ? `<p><b>Plassering 1.</b> Det store kvadratet har side ${s}. Fire like trekanter ligger i hjørnene. Det tomme feltet i midten er et kvadrat med side c, så arealet er ${c2}.</p>`
+          : `<p><b>Plassering 2.</b> De samme fire trekantene, bare flyttet. To og to danner de et rektangel a × b: halve rektangler, som i steg 1. Det tomme er nå to kvadrater: ${ab2}.</p>`) +
+          `<p>Begge store kvadratene er like store, og de fire trekantene er de samme. Da må det tomme være like stort i begge: <b>a² + b² = c²</b>. Det gjelder uansett hvordan du drar trekanten.</p>`,
+        (place === 1
+          ? `<p><b>Plassering 1.</b> Det store kvadratet har side ${s}. Fire like trekantar ligg i hjørna. Det tomme feltet i midten er eit kvadrat med side c, så arealet er ${c2}.</p>`
+          : `<p><b>Plassering 2.</b> Dei same fire trekantane, berre flytte. To og to dannar dei eit rektangel a × b: halve rektangel, som i steg 1. Det tomme er no to kvadrat: ${ab2}.</p>`) +
+          `<p>Begge dei store kvadrata er like store, og dei fire trekantane er dei same. Då må det tomme vere like stort i begge: <b>a² + b² = c²</b>. Det gjeld same korleis du drar trekanten.</p>`,
+        (place === 1
+          ? `<p><b>Position 1.</b> The large square has side ${s}. Four identical triangles lie in the corners. The empty part in the middle is a square with side c, so its area is ${c2}.</p>`
+          : `<p><b>Position 2.</b> The same four triangles, only moved. In pairs they form a rectangle a × b: half rectangles, as in step 1. The empty part is now two squares: ${ab2}.</p>`) +
+          `<p>Both large squares are the same size, and the four triangles are the same. So the empty part must be the same size in both: <b>a² + b² = c²</b>. This holds however you drag the triangle.</p>`
+      );
+    }
   }
 ];
 
@@ -1628,10 +2586,10 @@ function exFigure() {
 }
 
 function exHandles(o, r) {
-  const h = (id, p, name, v) => `<circle class="handle" data-h="${id}" tabindex="0" role="slider"
-    aria-label="Kateten ${name}" aria-valuemin="${MIN_SIDE}" aria-valuemax="${MAX_SIDE}" aria-valuenow="${v}"
+  const h = (id, p, v) => `<circle class="handle" data-h="${id}" tabindex="0" role="slider"
+    aria-label="${ui("leg", id)}" aria-valuemin="${MIN_SIDE}" aria-valuemax="${MAX_SIDE}" aria-valuenow="${v}"
     cx="${r3(p[0])}" cy="${r3(-p[1])}" r="${r3(r)}" />`;
-  return h("b", [o[0] + ex.b, o[1]], "b", ex.b) + h("a", [o[0], o[1] + ex.a], "a", ex.a);
+  return h("b", [o[0] + ex.b, o[1]], ex.b) + h("a", [o[0], o[1] + ex.a], ex.a);
 }
 
 // While dragging, the view only grows, so the figure does not jump under the pointer.
@@ -1653,8 +2611,12 @@ function exRender(dragging = false) {
   // In the proof the handles ride on the first triangle, so they move with it.
   const handles = exHandles(ex.tab === 2 ? [0, 0] : f.origin, fs * 0.55);
   svg.innerHTML = f.body.includes("<!--handles-->") ? f.body.replace("<!--handles-->", handles) : f.body + handles;
+  exText();
+}
+
+function exText() {
   const t = EX_TABS[ex.tab];
-  app.querySelector("#readout").textContent = t.readout(ex);
+  app.querySelector("#readout").textContent = dec(t.readout(ex));
   app.querySelector("#extext").innerHTML = t.text(ex);
 }
 
@@ -1665,9 +2627,8 @@ function exSet(changes) {
 
 function exButtons() {
   const box = app.querySelector("#exbtns");
-  const moveLabel = ex.place === 1 ? "Flytt trekantene" : "Flytt dem tilbake";
   box.replaceChildren(el(`
-    ${ex.tab === 2 ? `<button class="btn" data-act="move">${moveLabel}</button>` : ""}
+    ${ex.tab === 2 ? `<button class="btn" data-act="move">${ex.place === 1 ? ui("move") : ui("moveBack")}</button>` : ""}
     <button class="btn ghost" data-act="equal">a = b</button>
     <button class="btn ghost" data-act="345">a = 3, b = 4</button>
   `));
@@ -1678,9 +2639,7 @@ function exButtons() {
     if (act === "move") {
       ex.place = 3 - ex.place;
       app.querySelector("#exfig").classList.toggle("arr2", ex.place === 2);
-      const t = EX_TABS[2];
-      app.querySelector("#readout").textContent = t.readout(ex);
-      app.querySelector("#extext").innerHTML = t.text(ex);
+      exText();
       exButtons();
     }
   }));
@@ -1694,26 +2653,26 @@ function exTab(i) {
   exRender();
 }
 
-function explore() {
+// back, when given, returns to the question the pupil came from.
+function explore(tab = ex.tab, back = null) {
   state = null;
   const challenge = LEVELS.findIndex(l => l.explore);
   app.replaceChildren(el(`
-    <a class="back" href="#" data-home>← Alle oppgavesett</a>
-    <h1 style="margin-top:8px">Utforsk beviset</h1>
-    <p class="muted">Dra i de blå punktene for å endre katetene a og b. Piltastene virker også når et punkt er valgt.
-    Tre innganger til det samme: trekanten som et halvt rektangel, kvadratene på sidene, og beviset der begge møtes.</p>
+    <a class="back" href="#" data-back>${back ? ui("backToQuestion") : ui("back")}</a>
+    <h1 style="margin-top:8px">${ui("explore")}</h1>
+    <p class="muted">${ui("exLede")}</p>
     <div class="tabs" role="tablist">
-      ${EX_TABS.map((t, i) => `<button class="tab" role="tab" data-tab="${i}">${i + 1}. ${t.name}</button>`).join("")}
+      ${EX_TABS.map((t, i) => `<button class="tab" role="tab" data-tab="${i}">${i + 1}. ${tx(t.name)}</button>`).join("")}
     </div>
     <div class="card">
-      <figure><svg id="exfig" class="ex drag" xmlns="${NS}" role="img" aria-label="Rettvinklet trekant du kan dra i"></svg></figure>
+      <figure><svg id="exfig" class="ex drag" xmlns="${NS}" role="img" aria-label="${ui("exFigure")}"></svg></figure>
       <p class="readout" id="readout"></p>
       <div class="actions" id="exbtns" style="justify-content:center"></div>
       <div id="extext" style="margin-top:12px"></div>
     </div>
-    <div class="actions"><button class="btn" id="totest">Ta oppgavene om beviset →</button></div>
+    <div class="actions"><button class="btn" id="totest">${ui("exTest")}</button></div>
   `));
-  homeLink();
+  app.querySelector("[data-back]").addEventListener("click", e => { e.preventDefault(); (back || home)(); });
   app.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => exTab(Number(t.dataset.tab))));
   app.querySelector("#totest").addEventListener("click", () => start(challenge, 0));
 
@@ -1751,9 +2710,10 @@ function explore() {
     exSet({ [id]: clamp(ex[id] + step) });
     svg.querySelector(`.handle[data-h="${id}"]`).focus();
   });
-  exTab(ex.tab);
+  exTab(tab);
 }
 
+setLang(lang);
 home();
 </script>
 </body>

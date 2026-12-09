@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Counts the levels, sets, questions and question types in index.html, and
-# checks that every set has 5 questions.
+# checks that every set has 5 questions and every text has nb, nn and en.
 #
 
 page="${0%/*}/../index.html"
@@ -25,13 +25,27 @@ function set_sizes()
 	     END                      { if (n != "") print n }' "$page"
 }
 
-levels="$(grep -cE '^    name: "Nivå [0-9]"' "$page")"
+#
+# Prints how many texts of the page are in one language: nb, nn or en.
+#
+function texts_in()
+{
+	local code="$1"
+
+	grep -oE "(^ +|[{,] )$code: " "$page" | wc -l
+}
+
+levels="$(grep -cE '^    name: \{ nb: "Nivå [0-9]"' "$page")"
 sets="$(set_sizes | wc -l)"
 questions="$(grep -cE '^            type: "' "$page")"
 types="$(grep -oE '^            type: "[a-z]+"' "$page" | sort -u | wc -l)"
+nb="$(texts_in nb)" nn="$(texts_in nn)" en="$(texts_in en)"
 
 (( levels == 3 )) || fail "index.html: $levels levels, not 3!"
 (( sets >= 3 ))   || fail "index.html: $sets sets, fewer than one a level!"
 (( types == 5 ))  || fail "index.html: $types question types, not 5!"
 set_sizes | grep -qvx 5 && fail "index.html: a set without 5 questions!"
-echo "index.html OK ($levels levels, $sets sets, $questions questions, $types types)"
+(( nb == nn && nb == en )) ||
+	fail "index.html: $nb texts in bokmål, $nn in nynorsk, $en in English!"
+echo "index.html OK ($levels levels, $sets sets, $questions questions," \
+	"$types types, $nb texts in nb, nn and en)"

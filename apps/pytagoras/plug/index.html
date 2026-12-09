@@ -14,7 +14,8 @@
     <h1>pytagoras</h1>
     <p class="lede">
       An interactive quiz on Pythagoras' theorem for 9th grade (9. trinn) in
-      the Norwegian school. Three levels with three sets of five questions
+      the Norwegian school, in bokmål, nynorsk or English. Three levels with
+      three sets of five questions
       each, and a challenge on why the theorem holds: a triangle you drag,
       shown three ways, and five questions on the proof. 50 questions in
       all, five kinds of question, and an SVG drawing with most of them. One
@@ -75,24 +76,40 @@
         </tbody>
       </table>
     </div>
+    <p>
+      Five questions in the levels link to the step of the proof that explains
+      them, and back to the next question.
+    </p>
+
+    <h2>Languages</h2>
+    <p>
+      Three buttons on the front page choose bokmål, nynorsk or English for
+      every text: questions, hints, explanations, buttons and figures. A link
+      can choose it too, as in <code>?lang=nn</code>. Nynorsk is modern and in
+      the style of lower secondary school books; English is British school
+      English with decimal points.
+    </p>
 
     <p class="note">
-      The quiz is in Norwegian (bokmål). The best score of each set is kept in
-      the browser's localStorage, under <code>pytagoras:best</code>.
+      The best score of each set is kept in the browser's localStorage, under
+      <code>pytagoras:best</code>, and the language under <code>pytagoras:lang</code>.
+      The translations were checked by playing every question in all three
+      languages; no teacher has read them yet.
     </p>
 
     <h2>Plug it in</h2>
 <pre>git clone https://github.com/beddari/claude-github &amp;&amp; cd claude-github
 task pytagoras:serve      <span class="d"># http://127.0.0.1:8000/</span>
 task pytagoras:ci
-<span class="d">index.html OK (3 levels, 10 sets, 50 questions, 5 types)</span></pre>
+<span class="d">index.html OK (3 levels, 10 sets, 50 questions, 5 types, 206 texts in nb, nn and en)</span></pre>
     <p>
       The page also works opened straight from disk, from
       <code>apps/pytagoras/index.html</code>.
     </p>
     <p class="note">
       <code>task pytagoras:ci</code> checks the levels, that every set has
-      five questions, and the kinds. Every question was answered right once
+      five questions, the kinds, and that every text is in all three
+      languages. Every question was answered right once in each language
       in headless Chromium, and the figure was dragged there with a mouse
       and the arrow keys. CI does not run a browser, and touch was not tested
       on a real device.
