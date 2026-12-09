@@ -1,7 +1,7 @@
 # Pytagoras
 
 An interactive quiz on Pythagoras' theorem for 9th grade (9. trinn) in the
-Norwegian school, in Norwegian. Three levels: easy, medium and hard, the
+Norwegian school, in bokmål, nynorsk or English. Three levels: easy, medium and hard, the
 last about grade 5. Three sets of five questions on each level, and a
 challenge on why the theorem holds: an interactive figure you drag, and
 five questions on the proof. 50 questions in all. One `index.html` with no
@@ -19,9 +19,12 @@ build step. Its page in the drawer is [plug/index.html](plug/index.html).
 - An SVG drawing with 48 of the 50 questions: triangles, a square on the
   hypotenuse, a ladder, a window, a bike trip on a map, a wall corner, a
   TV screen, a slide, a flagpole, a rectangle, a rhombus, a trapezoid, a
-  coordinate grid, a box, a cone, a pyramid, a floor, a square in a circle
+  coordinate grid, a box, a cone, a pyramid, a floor, a square in a circle,
   a cube, and the figures of the proof.
 - A hint for every question, and the calculation after every answer.
+- Every text in bokmål, nynorsk and English. See [Languages](#languages).
+- A link from five questions to the step of the proof that explains them,
+  and back to the next question.
 - After a set, a button to the next set: the next one on the level, then
   the first set of the next level.
 - The best score of each set, kept in localStorage under
@@ -48,9 +51,46 @@ set Beviset then asks why examples are not a proof, the area of the
 triangle, the area of the big square, why the middle shape has right
 angles, and what is left in each place.
 
+The proof is reached three ways: the button "Hvorfor stemmer det?" under
+the formula on the front page, the Utfordring part at the end of the front
+page, and a link "Se hvorfor" in the answer to five questions. The link
+opens the step that explains the question, and "Tilbake til oppgaven"
+goes on to the next question with the score kept.
+
+| Question | Opens |
+|---|---|
+| Nivå 1, set 1: what the theorem says | 2 Kvadratene på sidene |
+| Nivå 1, set 2: the square on the hypotenuse is 49 cm² | 2 Kvadratene på sidene |
+| Nivå 2, set 1: which side lengths make a right triangle | 2 Kvadratene på sidene |
+| Nivå 3, set 1: the area of an isosceles triangle | 1 Halvt rektangel |
+| Nivå 3, set 1: legs x and 2x, the area | 1 Halvt rektangel |
+
 Dragging, the arrow keys and the slide were tested with a mouse and a
 keyboard in headless Chromium. Touch was not tested on a real tablet or
 phone.
+
+## Languages
+
+The front page has three buttons: Bokmål, Nynorsk and English. The choice
+applies to every text: the questions, hints, explanations, buttons, the
+figures and their labels for screen readers, and the explorer.
+
+| Language | Code | Style | Decimals |
+|---|---|---|---|
+| Bokmål | `nb` | The original texts | comma, 4,8 |
+| Nynorsk | `nn` | Modern nynorsk as in lower secondary school books: kva, kor, ikkje, høgd, omkrins, trekantar, likningar | comma, 4,8 |
+| English | `en` | British school English: right-angled triangle, legs, trapezium, maths | point, 4.8 |
+
+The page starts in the language given by `?lang=nb`, `?lang=nn` or
+`?lang=en` in the address, then the one chosen last, kept in localStorage
+under `pytagoras:lang`, then bokmål. A teacher can share a link such as
+`https://beddari.github.io/claude-github/apps/pytagoras/?lang=nn`. A number
+answer takes a comma or a point in every language.
+
+The translations were written for this quiz and checked by playing every
+question in all three languages in headless Chromium, with a scan for
+bokmål words in nynorsk and Norwegian letters in English. No teacher has
+read them yet.
 
 ## Run it
 
@@ -63,16 +103,16 @@ The page also works opened straight from disk.
 | Task | What it does |
 |---|---|
 | `task pytagoras:serve` | Serve this folder at http://127.0.0.1:8000/; `PORT` changes the port |
-| `task pytagoras:ci` | Check that `index.html` has 3 levels, 5 questions in every set and all 5 kinds |
+| `task pytagoras:ci` | Check that `index.html` has 3 levels, 5 questions in every set, all 5 kinds, and every text in nb, nn and en |
 
 `task pytagoras:ci` prints:
 
 ```
-index.html OK (3 levels, 10 sets, 50 questions, 5 types)
+index.html OK (3 levels, 10 sets, 50 questions, 5 types, 206 texts in nb, nn and en)
 ```
 
 It does not run a browser. Every question in every set was answered right
-once in headless Chromium, with no errors in the console.
+once in each language in headless Chromium, with no errors in the console.
 
 ## The questions
 
@@ -141,10 +181,12 @@ level use the same triangle.
 ## Add a set
 
 A level's sets are in `LEVELS` in `index.html`, under `sets`. A set has a
-`name`, an `about` line for the front page, and five `questions`. Add it
-to the end of a level's `sets`, so the best scores already saved keep
-their sets. `task pytagoras:ci` fails when a set does not have five
-questions.
+`name`, an `about` line for the front page, and five `questions`. Every
+text is an object with all three languages, `{ nb: "…", nn: "…", en: "…" }`,
+and `options` is one with a list in each. Add the set to the end of a
+level's `sets`, so the best scores already saved keep their sets.
+`task pytagoras:ci` fails when a set does not have five questions, or when
+a text is missing a language.
 
 ## How it is built
 
