@@ -22,6 +22,13 @@ build step. Its page in the drawer is [plug/index.html](plug/index.html).
   coordinate grid, a box, a cone, a pyramid, a floor, a square in a circle,
   a cube, and the figures of the proof.
 - A hint for every question, and the calculation after every answer.
+- One screen per question: from 900 px wide the figure is on the left and
+  the question, answer and explanation on the right, and the figure is
+  never taller than the window. At 1366 × 650, a laptop window, all 50
+  questions fit before the answer and 49 with the explanation shown; the
+  last proof question, with its algebra, scrolls about 80 px. On a phone the
+  figure is at most 40 % of the screen, and the explanation scrolls into
+  view after the answer.
 - Every text in bokmål, nynorsk and English. See [Languages](#languages).
 - A link from five questions to the step of the proof that explains them,
   and back to the next question.
@@ -38,9 +45,10 @@ Utforsk beviset is one right triangle shown three ways. You drag the two
 blue points to set the legs a and b, whole numbers from 1 to 6, or move a
 point with the arrow keys. Every figure and number follows.
 
-All three steps draw on one fixed canvas of 20 × 20 units, with a point at
-every unit, so a triangle with legs 3 and 4 is drawn smaller than one with
-legs 6 and 6, and the points snap to whole units. Step 2 sets the limit:
+Each step draws on a fixed canvas with a point at every unit, so a
+triangle with legs 3 and 4 is drawn smaller than one with legs 6 and 6, and
+the points snap to whole units. Steps 2 and 3 use 20 × 20 units. Step 1
+only needs 6 × 6, so it uses 10 × 10: the same paper, seen closer. Step 2 sets the limit:
 the square on a and the square on the hypotenuse side by side take
 a + (a + b) units, which is 18 at 6 and 6. Below 2 or 3 units a square has
 no room for its area label; the line under the figure always has the
