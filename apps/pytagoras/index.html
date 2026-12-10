@@ -211,6 +211,18 @@ button.btn:disabled { opacity: .45; cursor: default; }
 .feedback.right { background: var(--ok-bg); border-left: 6px solid var(--ok); }
 .feedback.wrong { background: var(--bad-bg); border-left: 6px solid var(--bad); }
 .feedback b { display: block; margin-bottom: 4px; }
+.calc-help { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--bg); }
+.calc-mode { display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: center; font-size: .95rem; }
+.calc-in { display: flex; gap: 8px 16px; flex-wrap: wrap; margin: 8px 0; }
+.calc-in input {
+  width: 90px; font: inherit; padding: 4px 8px; border-radius: 8px;
+  border: 2px solid var(--edge); background: var(--panel); color: var(--text);
+}
+.calc-in input:focus { border-color: var(--accent); outline: none; }
+.calc-steps { min-height: 1.4em; line-height: 1.7; }
+.calc-steps .calc { font-size: 1.05rem; }
+.calc-note { font-size: .8rem; margin: 6px 0 0; }
+#calcuse { padding: 6px 12px; margin-top: 6px; }
 .hint { margin-top: 12px; padding: 10px 14px; border-radius: 10px; border: 1px dashed var(--edge); color: var(--muted); }
 .calc { font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; }
 .score { font-size: 3rem; font-weight: 800; text-align: center; margin: 8px 0; }
@@ -2184,6 +2196,15 @@ const UI = {
     move: "Flytt trekantene",
     moveBack: "Flytt dem tilbake",
     leg: n => `Kateten ${n}`,
+    calc: "Regnehjelp",
+    calcFind: "Hva leter du etter?",
+    calcHyp: "Hypotenusen c",
+    calcLeg: "En katet b",
+    calcLegIn: "Katet",
+    calcHypIn: "Hypotenus",
+    calcUse: "Sett inn i svaret",
+    calcLonger: "Hypotenusen må være lengre enn kateten.",
+    calcNote: "Regnehjelpen regner, men du velger hva du leter etter og hvilke tall som er hva.",
     language: "Språk"
   },
   nn: {
@@ -2226,6 +2247,15 @@ const UI = {
     move: "Flytt trekantane",
     moveBack: "Flytt dei tilbake",
     leg: n => `Kateten ${n}`,
+    calc: "Reknehjelp",
+    calcFind: "Kva leitar du etter?",
+    calcHyp: "Hypotenusen c",
+    calcLeg: "Ein katet b",
+    calcLegIn: "Katet",
+    calcHypIn: "Hypotenus",
+    calcUse: "Set inn i svaret",
+    calcLonger: "Hypotenusen må vere lengre enn kateten.",
+    calcNote: "Reknehjelpa reknar, men du vel kva du leitar etter og kva for tal som er kva.",
     language: "Språk"
   },
   en: {
@@ -2268,6 +2298,15 @@ const UI = {
     move: "Move the triangles",
     moveBack: "Move them back",
     leg: n => `Leg ${n}`,
+    calc: "Calculator",
+    calcFind: "What are you looking for?",
+    calcHyp: "The hypotenuse c",
+    calcLeg: "A leg b",
+    calcLegIn: "Leg",
+    calcHypIn: "Hypotenuse",
+    calcUse: "Put it in the answer",
+    calcLonger: "The hypotenuse must be longer than the leg.",
+    calcNote: "The calculator does the sums, but you choose what to find and which number is which.",
     language: "Language"
   }
 };
@@ -2438,7 +2477,9 @@ function show() {
           <div class="actions">
             <button class="btn" id="check" disabled>${ui("check")}</button>
             <button class="btn ghost" id="hintbtn">${ui("showHint")}</button>
+            ${hasCalc(q) ? `<button class="btn ghost" id="calcbtn" aria-expanded="false">${ui("calc")}</button>` : ""}
           </div>
+          <div id="calcbox"></div>
           <div id="out"></div>
         </div>
       </div>
@@ -2450,7 +2491,78 @@ function show() {
     e.target.disabled = true;
     app.querySelector("#out").append(el(`<div class="hint"><b>${ui("hint")}</b> ${tx(q.hint)}</div>`));
   });
+  app.querySelector("#calcbtn")?.addEventListener("click", e => {
+    const open = e.currentTarget.getAttribute("aria-expanded") !== "true";
+    e.currentTarget.setAttribute("aria-expanded", String(open));
+    if (open) calcHelp(q); else app.querySelector("#calcbox").replaceChildren();
+  });
   renderAnswer(q);
+}
+
+// The calculator is for numbers: not where the pupil clicks a side, and not
+// in the proof, which is all letters.
+function hasCalc(q) {
+  return q.type !== "pick" && !LEVELS[state.level].explore;
+}
+
+function calcHelp(q) {
+  const box = app.querySelector("#calcbox");
+  box.replaceChildren(el(`<div class="calc-help">
+    <div class="calc-mode" role="radiogroup" aria-label="${ui("calcFind")}">
+      <span class="muted">${ui("calcFind")}</span>
+      <label><input type="radio" name="calcmode" value="hyp" checked /> ${ui("calcHyp")}</label>
+      <label><input type="radio" name="calcmode" value="leg" /> ${ui("calcLeg")}</label>
+    </div>
+    <div class="calc-in">
+      <label><span id="calc1"></span> <input id="calcx" type="text" inputmode="decimal" autocomplete="off" /></label>
+      <label><span id="calc2"></span> <input id="calcy" type="text" inputmode="decimal" autocomplete="off" /></label>
+    </div>
+    <div class="calc-steps" id="calcsteps" aria-live="polite"></div>
+    ${q.type === "num" ? `<button class="btn ghost" id="calcuse" hidden>${ui("calcUse")}</button>` : ""}
+    <p class="muted calc-note">${ui("calcNote")}</p>
+  </div>`));
+  const mode = () => box.querySelector('input[name="calcmode"]:checked').value;
+  const num = id => {
+    const v = parseFloat(box.querySelector(id).value.replace(",", ".").replace(/\s/g, ""));
+    return Number.isFinite(v) && v > 0 ? v : null;
+  };
+  const sq = v => fmt(v * v);
+  let result = null;
+  const update = () => {
+    const hyp = mode() === "hyp";
+    box.querySelector("#calc1").textContent = hyp ? `${ui("calcLegIn")} a` : `${ui("calcHypIn")} c`;
+    box.querySelector("#calc2").textContent = `${ui("calcLegIn")} ${hyp ? "b" : "a"}`;
+    const x = num("#calcx"), y = num("#calcy");
+    result = null;
+    let lines = [];
+    if (x !== null && y !== null) {
+      const v = hyp ? x * x + y * y : x * x - y * y;
+      if (!hyp && v <= 0) lines = [`<span class="muted">${ui("calcLonger")}</span>`];
+      else {
+        const r = Math.sqrt(v), exact = Math.abs(r * 1000 - Math.round(r * 1000)) < 1e-6;
+        result = exact ? Math.round(r * 1000) / 1000 : Math.round(r * 100) / 100;
+        const k = hyp ? "c" : "b";
+        lines = [
+          hyp ? `c² = a² + b² = ${fmt(x)}² + ${fmt(y)}² = ${sq(x)} + ${sq(y)} = ${fmt(v)}`
+              : `b² = c² − a² = ${fmt(x)}² − ${fmt(y)}² = ${sq(x)} − ${sq(y)} = ${fmt(v)}`,
+          `${k} = √${fmt(v)} ${exact ? "=" : "≈"} ${fmt(result)}`
+        ].map(t => `<span class="calc">${t}</span>`);
+      }
+    }
+    box.querySelector("#calcsteps").innerHTML = lines.join("<br />");
+    const use = box.querySelector("#calcuse");
+    if (use) use.hidden = result === null || !!app.querySelector("#numin")?.disabled;
+  };
+  box.querySelectorAll("input").forEach(i => i.addEventListener("input", update));
+  box.querySelector("#calcuse")?.addEventListener("click", () => {
+    const input = app.querySelector("#numin");
+    if (!input || input.disabled || result === null) return;
+    input.value = fmt(result);
+    input.dispatchEvent(new Event("input"));
+    input.focus();
+  });
+  update();
+  box.querySelector("#calcx").focus();
 }
 
 function renderAnswer(q) {
@@ -2535,6 +2647,9 @@ function grade(q, value) {
     input.disabled = true;
     input.classList.add(right ? "is-right" : "is-wrong");
   }
+  // The answer is locked, so the calculator can no longer put a number in it.
+  const use = app.querySelector("#calcuse");
+  if (use) use.hidden = true;
 
   const last = state.i === current().S.questions.length - 1;
   const onward = () => {
