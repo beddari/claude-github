@@ -22,6 +22,12 @@ build step. Its page in the drawer is [plug/index.html](plug/index.html).
   coordinate grid, a box, a cone, a pyramid, a floor, a square in a circle,
   a cube, and the figures of the proof.
 - A hint for every question, and the calculation after every answer.
+- A calculator, Regnehjelp, on every question with numbers, closed until
+  the pupil opens it. The pupil chooses whether to find the hypotenuse or a
+  leg and which number goes where; the page shows every step, such as
+  c² = 3² + 4² = 9 + 16 = 25 and c = √25 = 5, and can put the result in the
+  answer. It is not on the click-the-figure questions or in the proof set,
+  which is all letters.
 - One screen per question: from 900 px wide the figure is on the left and
   the question, answer and explanation on the right, and the figure is
   never taller than the window. At 1366 × 650, a laptop window, all 50
